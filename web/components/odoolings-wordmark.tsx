@@ -53,18 +53,22 @@ export function OdoolingsLogo() {
 /**
  * The display wordmark mixes Geist's pixel alphabets letter by letter. The
  * treatment echoes the checker-at-work idea without making body copy harder
- * to read, and keeps the Odoo/orange split unique to this project.
+ * to read, and keeps the Odoo/orange split unique to this project. It sizes
+ * itself to its column (container query units), so the caller only decides
+ * where it sits.
  */
 export function OdoolingsWordmark({ className }: { className?: string }) {
   return (
-    <h1
-      aria-label="Odoolings"
-      className={cn(
-        'm-0 flex w-full items-baseline justify-center whitespace-nowrap text-[clamp(3.25rem,13.5vw,11rem)] leading-[0.72] font-normal tracking-[-0.09em] uppercase',
-        className,
-      )}
-    >
-      <PixelLetters interactive />
-    </h1>
+    <div className="@container">
+      <h1
+        aria-label="Odoolings"
+        className={cn(
+          'm-0 flex items-baseline whitespace-nowrap text-[length:min(21cqw,8.75rem)] leading-[0.72] font-normal tracking-[-0.09em] uppercase',
+          className,
+        )}
+      >
+        <PixelLetters interactive />
+      </h1>
+    </div>
   );
 }

@@ -112,6 +112,59 @@ html {
   text-transform: uppercase;
 }
 
+/* Hero terminal: the prompt types itself and the results follow, once. Switched
+   off under prefers-reduced-motion. */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+}
+
+@keyframes hero-type {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes hero-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.hero-type {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+  width: calc(var(--chars) * 1ch);
+  animation: hero-type 0.9s steps(var(--chars)) 0.3s both;
+}
+
+.hero-line {
+  animation: hero-rise 0.35s var(--ease-out-soft) calc(1.3s + var(--i) * 0.35s) both;
+}
+
+.hero-caret {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  margin-left: 0.25rem;
+  vertical-align: text-bottom;
+  background: var(--color-brand);
+  animation: hero-blink 1s steps(1) 2.7s 6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-type,
+  .hero-line,
+  .hero-caret {
+    animation: none;
+  }
+}
+
 /* Steps: give the numbered badge the brand orange instead of fumadocs' default
    muted gray, so a Hands-on sequence reads as a real step UI at a glance. */
 .fd-step::before {

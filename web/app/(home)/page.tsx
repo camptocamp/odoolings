@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Card, CardGrid, type Tone } from '@/components/card';
 import { HeroCta } from '@/components/hero-cta';
+import { HeroTerminal } from '@/components/hero-terminal';
 import { JsonLd } from '@/components/json-ld';
 import { OdoolingsWordmark } from '@/components/odoolings-wordmark';
 import { chapterIdFromUrl, isJourneyChapter } from '@/lib/chapter-id';
@@ -149,43 +150,26 @@ export default function HomePage() {
     <div className="flex flex-1 flex-col gap-3 px-3 pb-3">
       <JsonLd data={STRUCTURED_DATA} />
       {/* hero */}
-      <section className="relative isolate overflow-hidden rounded-(--radius-card) bg-(--hero-surface) px-4 py-20 text-center text-(--hero-foreground) md:px-8 md:py-28">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_58%_52%_at_50%_0%,var(--color-brand),transparent_72%)] opacity-35"
-        />
-        <p className="eyebrow mx-auto w-fit text-(--hero-muted)">
-          Free &amp; open source · Odoo 19 Community
-        </p>
-        <OdoolingsWordmark className="mx-auto mt-16" />
-        <p className="mx-auto mt-7 font-mono text-sm tracking-[0.14em] text-(--hero-muted) uppercase">
-          Free Odoo 19 development tutorial
-        </p>
-        <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg text-(--hero-muted)">
-          Learn Odoo development by building LibreFleet, a real Odoo 19 Community app.
-          The free, hands-on path takes you from your first Python module to OCA-quality
-          contributions, with every step checked against your own running Odoo.
-        </p>
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-          <HeroCta chapters={CHAPTERS} />
-          <a
-            href="https://github.com/ronitjadhav/odoolings"
-            className="rounded-full border border-white/25 px-6 py-3 font-medium transition-colors hover:bg-white/10"
-          >
-            GitHub
-          </a>
-        </div>
-
-        {/* odoolings teaser */}
-        <div className="mx-auto mt-14 max-w-lg rounded-(--radius-card) border border-white/15 bg-black/30 p-5 text-start font-mono text-sm shadow-(--shadow-card) backdrop-blur-sm">
-          <p className="text-(--hero-muted)">$ python odoolings.py check ch09</p>
-          {/* the stage is dark in both modes, so no dark: variants here */}
-          <p className="text-green-400">✔ model librefleet.vehicle exists</p>
-          <p className="text-green-400">✔ field mileage is Float</p>
-          <p className="text-red-400">✘ smart button shows service count</p>
-          <p className="pl-4 text-(--hero-muted)">
-            hint: a computed Integer + a button of type &quot;object&quot;…
-          </p>
+      <section className="overflow-hidden rounded-(--radius-card) bg-(--hero-surface) text-(--hero-foreground)">
+        <div className="mx-auto grid max-w-6xl gap-12 px-5 py-16 sm:px-8 md:py-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-16 lg:py-28">
+          <div>
+            <p className="text-[0.6875rem] leading-none font-semibold tracking-[0.08em] text-(--hero-muted) uppercase sm:tracking-[0.14em]">
+              Free Odoo 19 development tutorial<span className="hidden sm:inline"> · Open source</span>
+            </p>
+            <OdoolingsWordmark className="mt-8" />
+            <p className="mt-10 max-w-lg text-pretty text-2xl font-medium tracking-tight sm:text-3xl">
+              Learn Odoo development by building <span className="text-brand">real modules</span>.
+            </p>
+            <p className="mt-4 max-w-lg text-pretty text-(--hero-muted)">
+              From your first Python module to{' '}
+              <span className="whitespace-nowrap">OCA-quality</span> contributions, with every step
+              checked against your own running Odoo Community.
+            </p>
+            <div className="mt-9">
+              <HeroCta chapters={CHAPTERS} />
+            </div>
+          </div>
+          <HeroTerminal />
         </div>
       </section>
 
