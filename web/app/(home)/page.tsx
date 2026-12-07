@@ -12,11 +12,12 @@ import {
 } from 'lucide-react';
 import { Card, CardGrid, type Tone } from '@/components/card';
 import { HeroCta } from '@/components/hero-cta';
+import { HeroTerminal } from '@/components/hero-terminal';
 import { JsonLd } from '@/components/json-ld';
 import { OdoolingsWordmark } from '@/components/odoolings-wordmark';
 import { chapterIdFromUrl, isJourneyChapter } from '@/lib/chapter-id';
 import { authorId, courseId, courseName, isIndexableDocsPage } from '@/lib/seo';
-import { appDescription, appName, canonicalUrl } from '@/lib/shared';
+import { appDescription, appName, canonicalUrl, gitConfig } from '@/lib/shared';
 import { source } from '@/lib/source';
 
 const TIERS: { icon: typeof Wrench; name: string; parts: string; blurb: string; tone: Tone; href: string }[] = [
@@ -144,52 +145,43 @@ const STRUCTURED_DATA = {
   ],
 } as const;
 
+const repo = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
+const footerLink = 'underline underline-offset-2 transition-colors hover:text-fd-foreground';
+
 export default function HomePage() {
   return (
-    <div className="flex flex-1 flex-col gap-3 px-3 pb-3">
+    <div
+      id="main-content"
+      tabIndex={-1}
+      className="flex flex-1 flex-col gap-3 px-3 pb-3 focus:outline-none"
+    >
       <JsonLd data={STRUCTURED_DATA} />
       {/* hero */}
-      <section className="relative isolate overflow-hidden rounded-(--radius-card) bg-(--hero-surface) px-4 py-20 text-center text-(--hero-foreground) md:px-8 md:py-28">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_58%_52%_at_50%_0%,var(--color-fd-primary),transparent_72%)] opacity-35"
-        />
-        <p className="eyebrow mx-auto w-fit text-(--hero-muted)">
-          Free &amp; open source · Odoo 19 Community
-        </p>
-        <OdoolingsWordmark className="mx-auto mt-16" />
-        <p className="mx-auto mt-7 font-mono text-sm tracking-[0.14em] text-(--hero-muted) uppercase">
-          Free Odoo 19 development tutorial
-        </p>
-        <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg text-(--hero-muted)">
-          Learn Odoo development by building LibreFleet, a real Odoo 19 Community app.
-          The free, hands-on path takes you from your first Python module to OCA-quality
-          contributions, with every step checked against your own running Odoo.
-        </p>
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-          <HeroCta chapters={CHAPTERS} />
-          <a
-            href="https://github.com/ronitjadhav/odoolings"
-            className="rounded-full border border-white/25 px-6 py-3 font-medium transition-colors hover:bg-white/10"
-          >
-            GitHub
-          </a>
-        </div>
-
-        {/* odoolings teaser */}
-        <div className="mx-auto mt-14 max-w-lg rounded-(--radius-card) border border-white/15 bg-black/30 p-5 text-start font-mono text-sm shadow-(--shadow-card) backdrop-blur-sm">
-          <p className="text-(--hero-muted)">$ python odoolings.py check ch09</p>
-          <p className="text-green-600 dark:text-green-400">✔ model librefleet.vehicle exists</p>
-          <p className="text-green-600 dark:text-green-400">✔ field mileage is Float</p>
-          <p className="text-red-600 dark:text-red-400">✘ smart button shows service count</p>
-          <p className="pl-4 text-(--hero-muted)">
-            hint: a computed Integer + a button of type &quot;object&quot;…
-          </p>
+      <section className="overflow-hidden rounded-(--radius-card) bg-(--hero-surface) text-(--hero-foreground)">
+        <div className="mx-auto grid max-w-6xl gap-12 px-5 py-16 sm:px-8 md:py-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-16 lg:py-28">
+          <div>
+            <p className="text-[0.6875rem] leading-none font-semibold tracking-[0.08em] text-(--hero-muted) uppercase sm:tracking-[0.14em]">
+              Free Odoo 19 development tutorial<span className="hidden sm:inline"> · Open source</span>
+            </p>
+            <OdoolingsWordmark className="mt-8" />
+            <p className="mt-10 max-w-lg text-pretty text-2xl font-medium tracking-tight sm:text-3xl">
+              Learn Odoo development by building <span className="text-brand">real modules</span>.
+            </p>
+            <p className="mt-4 max-w-lg text-pretty text-(--hero-muted)">
+              From your first Python module to{' '}
+              <span className="whitespace-nowrap">OCA-quality</span> contributions, with every step
+              checked against your own running Odoo Community.
+            </p>
+            <div className="mt-9">
+              <HeroCta chapters={CHAPTERS} />
+            </div>
+          </div>
+          <HeroTerminal />
         </div>
       </section>
 
       {/* what makes it different */}
-      <section className="rounded-(--radius-card) bg-fd-card px-6 py-16 md:px-12">
+      <section className="page-x rounded-(--radius-card) bg-fd-card py-16">
         <p className="eyebrow text-fd-muted-foreground">Why this one</p>
         <h2 className="mt-3 max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">
           A free Odoo tutorial built for practice, not reading.
@@ -208,7 +200,7 @@ export default function HomePage() {
       </section>
 
       {/* learning path */}
-      <section className="rounded-(--radius-card) bg-fd-card px-6 py-16 md:px-12">
+      <section className="page-x rounded-(--radius-card) bg-fd-card py-16">
         <p className="eyebrow text-fd-muted-foreground">The path</p>
         <h2 className="mt-3 max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">
           One project, three tiers.
@@ -249,7 +241,7 @@ export default function HomePage() {
       </section>
 
       {/* deep dives */}
-      <section className="rounded-(--radius-card) bg-fd-card px-6 py-16 md:px-12">
+      <section className="page-x rounded-(--radius-card) bg-fd-card py-16">
         <p className="eyebrow text-fd-muted-foreground">Deep dives</p>
         <h2 className="mt-3 max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">
           One domain, all the way down.
@@ -278,6 +270,23 @@ export default function HomePage() {
           ))}
         </CardGrid>
       </section>
+
+      <footer className="page-x flex flex-col gap-2 pt-6 pb-8 text-sm text-fd-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:pb-16">
+        <p>
+          Free and open source. Prose and images are{' '}
+          <a href={`${repo}/blob/${gitConfig.branch}/LICENSE-content`} className={footerLink}>
+            CC BY-SA 4.0
+          </a>
+          , code is{' '}
+          <a href={`${repo}/blob/${gitConfig.branch}/LICENSE-code`} className={footerLink}>
+            AGPL-3.0
+          </a>
+          .
+        </p>
+        <a href={repo} className={footerLink}>
+          Source on GitHub
+        </a>
+      </footer>
     </div>
   );
 }

@@ -5,11 +5,20 @@
 /* ---------------------------------------------------------------------------
    Design tokens.
 
-   Fumadocs' default palette is pure grey (hue 0, saturation 0), which reads
-   cold and flat. We warm the whole surface family towards paper and add one
-   confident signal colour, plus a small set of muted tints used as card
-   surfaces. Semantic names first, raw values only here.
+   The palette is the Camptocamp pair: orange #ff680a and grey #7a7f82. Light
+   surfaces are the grey tinted over white (7, 12, 19 and 24%); dark surfaces
+   are a charcoal ramp of the same hue. Orange has two roles. `brand` is the
+   vivid colour for fills and graphics, with dark ink on top because white on it
+   is only 2.9:1. --color-fd-primary is the text role: a deeper orange on light,
+   since the brand orange is too pale to read on white. Semantic names first,
+   raw values only here; tests/contrast.mjs checks every pair.
    --------------------------------------------------------------------------- */
+@theme static {
+  --color-brand: #ff680a;
+  --color-brand-ink: #1b1f21;
+  --color-brand-grey: #7a7f82;
+}
+
 @theme {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -21,71 +30,104 @@
 }
 
 :root {
-  /* Emdash's cool, low-contrast daylight surface scale. */
-  --color-fd-background: #f7fbfc;
-  --color-fd-foreground: #1f2931;
-  --color-fd-card: #f5f6f7;
-  --color-fd-card-foreground: #1f2931;
-  --color-fd-popover: #f5f6f7;
-  --color-fd-popover-foreground: #1f2931;
-  --color-fd-muted: #e8ebee;
-  --color-fd-muted-foreground: #3c4a4e;
-  --color-fd-secondary: #e8ebee;
-  --color-fd-secondary-foreground: #2b3a40;
-  --color-fd-border: #dee3e7;
-  --color-fd-accent: #e8ebee;
-  --color-fd-accent-foreground: #1f2931;
-  --color-fd-primary: #c26157;
-  --color-fd-primary-foreground: #f7fbfc;
-  --color-fd-ring: #c26157;
+  --color-fd-background: #ffffff;
+  --color-fd-foreground: #1f2326;
+  --color-fd-card: #f6f6f6;
+  --color-fd-card-foreground: #1f2326;
+  --color-fd-popover: #f6f6f6;
+  --color-fd-popover-foreground: #1f2326;
+  --color-fd-muted: #eff0f0;
+  --color-fd-muted-foreground: #50565a;
+  --color-fd-secondary: #eff0f0;
+  --color-fd-secondary-foreground: #2f3437;
+  --color-fd-border: #dfe0e1;
+  --color-fd-accent: #eff0f0;
+  --color-fd-accent-foreground: #1f2326;
+  --color-fd-primary: #b04300;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-ring: #b04300;
+  /* info callouts were the last saturated blue on the site */
+  --color-fd-info: #7a7f82;
 
-  /* muted card surfaces, used to tell sections apart without shouting */
-  --tone-sage: #f5f6f7;
-  --tone-sand: #e8ebee;
-  --tone-sky: #dee3e7;
-  --tone-violet: #cbd4db;
+  /* tinted card surfaces, used to tell sections apart without shouting */
+  --tone-sage: #f6f6f6;
+  --tone-sand: #fff0e7;
+  --tone-sky: #eff0f0;
+  --tone-violet: #e6e7e7;
 
   /* landing wordmark stage: intentionally stable across colour modes */
-  --hero-surface: #0f1f22;
-  --hero-foreground: #eef0f2;
-  --hero-muted: #a1a5a9;
+  --hero-surface: #15181a;
+  --hero-foreground: #eceeef;
+  --hero-muted: #a9aeb1;
 }
 
 .dark {
-  /* Emdash's low-glare blue-green surface scale. */
-  --color-fd-background: #0f1f22;
-  --color-fd-foreground: #eef0f2;
-  --color-fd-card: #1a2127;
-  --color-fd-card-foreground: #eef0f2;
-  --color-fd-popover: #212a2d;
-  --color-fd-popover-foreground: #eef0f2;
-  --color-fd-muted: #212a2d;
-  --color-fd-muted-foreground: #a1a5a9;
-  --color-fd-secondary: #1a2127;
-  --color-fd-secondary-foreground: #c0c6cc;
-  --color-fd-border: #283336;
-  --color-fd-accent: #212a2d;
-  --color-fd-accent-foreground: #eef0f2;
-  --color-fd-primary: #c26157;
-  --color-fd-primary-foreground: #eef0f2;
-  --color-fd-ring: #ffb162;
+  --color-fd-background: #15181a;
+  --color-fd-foreground: #eceeef;
+  --color-fd-card: #1c2023;
+  --color-fd-card-foreground: #eceeef;
+  --color-fd-popover: #22272a;
+  --color-fd-popover-foreground: #eceeef;
+  --color-fd-muted: #22272a;
+  --color-fd-muted-foreground: #a9aeb1;
+  --color-fd-secondary: #1c2023;
+  --color-fd-secondary-foreground: #c9cdcf;
+  --color-fd-border: #30363a;
+  --color-fd-accent: #22272a;
+  --color-fd-accent-foreground: #eceeef;
+  --color-fd-primary: #ff680a;
+  --color-fd-primary-foreground: #1b1f21;
+  --color-fd-ring: #ff680a;
 
-  /* Reuse the same surface ladder for the landing-page card variants. */
-  --tone-sage: #1a2127;
-  --tone-sand: #212a2d;
-  --tone-sky: #283336;
-  --tone-violet: #314146;
+  --tone-sage: #1c2023;
+  --tone-sand: #312218;
+  --tone-sky: #22272a;
+  --tone-violet: #2b3134;
 }
 
 html {
   scrollbar-gutter: stable;
 }
 
-/* Keep both navigation shells on the same warm, softly floating surface. */
+/* Keyboard focus rings in the ring colour: 5.7:1 on white, 6.2:1 on the dark page. */
+:focus-visible {
+  outline-color: var(--color-fd-ring);
+}
+
+/* Keep both navigation shells on the same softly floating surface. */
 #nd-nav > *,
 #nd-subnav > * {
   border-bottom-color: transparent;
   background: color-mix(in srgb, var(--color-fd-background) 88%, transparent);
+}
+
+/* Landing page grid. Every band, and the bar below, shares the hero's content
+   column: a centred max-w-6xl box plus its own padding. */
+.page-x {
+  --inset: 1.25rem;
+  padding-inline: calc(max(0px, (100% - 72rem) / 2) + var(--inset));
+}
+
+@media (min-width: 40rem) {
+  .page-x {
+    --inset: 2rem;
+  }
+}
+
+/* The bar spans the window (not the 0.75rem-inset bands), so it adds that inset
+   to its padding and caps at the same width plus the inset on both sides. */
+#nd-home-layout {
+  --fd-layout-width: 73.5rem;
+}
+
+#nd-home-layout #nd-nav nav > div:first-child {
+  padding-inline: 2rem;
+}
+
+@media (min-width: 40rem) {
+  #nd-home-layout #nd-nav nav > div:first-child {
+    padding-inline: 2.75rem;
+  }
 }
 
 /* Large display headings: tight tracking is what makes them read as a system
@@ -104,11 +146,64 @@ html {
   text-transform: uppercase;
 }
 
-/* Steps: give the numbered badge the site's actual accent instead of fumadocs'
-   default muted gray, so a Hands-on sequence reads as a real step UI at a glance. */
+/* Hero terminal: the prompt types itself and the results follow, once. Switched
+   off under prefers-reduced-motion. */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+}
+
+@keyframes hero-type {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes hero-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.hero-type {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+  width: calc(var(--chars) * 1ch);
+  animation: hero-type 0.9s steps(var(--chars)) 0.3s both;
+}
+
+.hero-line {
+  animation: hero-rise 0.35s var(--ease-out-soft) calc(1.3s + var(--i) * 0.35s) both;
+}
+
+.hero-caret {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  margin-left: 0.25rem;
+  vertical-align: text-bottom;
+  background: var(--color-brand);
+  animation: hero-blink 1s steps(1) 2.7s 6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-type,
+  .hero-line,
+  .hero-caret {
+    animation: none;
+  }
+}
+
+/* Steps: give the numbered badge the brand orange instead of fumadocs' default
+   muted gray, so a Hands-on sequence reads as a real step UI at a glance. */
 .fd-step::before {
-  background-color: var(--color-fd-primary);
-  color: var(--color-fd-primary-foreground);
+  background-color: var(--color-brand);
+  color: var(--color-brand-ink);
 }
 
 html > body[data-scroll-locked] {

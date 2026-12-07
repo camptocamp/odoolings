@@ -24,8 +24,8 @@ import './global.css';
 export const viewport: Viewport = {
   colorScheme: 'light dark',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f7fbfc' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f1f22' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#15181a' },
   ],
 };
 
@@ -91,6 +91,12 @@ export default function Layout({ children }: LayoutProps<'/'>) {
       suppressHydrationWarning
     >
       <body className="flex flex-col min-h-screen">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-100 focus:rounded-full focus:bg-fd-primary focus:px-5 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-fd-primary-foreground"
+        >
+          Skip to content
+        </a>
         <Provider>{children}</Provider>
         <ProgressPill />
       </body>

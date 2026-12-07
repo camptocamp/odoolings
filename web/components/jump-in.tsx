@@ -32,7 +32,7 @@ function Console({ commands }: { commands: string[] }) {
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-fd-primary text-xs font-semibold text-fd-primary-foreground">
+      <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-brand text-xs font-semibold text-brand-ink">
         {n}
       </span>
       <div className="min-w-0 flex-1 space-y-2">

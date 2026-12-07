@@ -30,7 +30,7 @@ export function Mastery({ label, keys }: { label: string; keys: string[] }) {
         aria-valuetext={total === 0 ? 'No quizzes answered yet' : `${right} of ${total} correct`}
       >
         <div
-          className="h-full rounded-full bg-fd-primary transition-all"
+          className="h-full rounded-full bg-brand transition-all"
           style={{ width: `${pct}%` }}
         />
       </div>

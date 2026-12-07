@@ -25,7 +25,7 @@ export function HeroCta({ chapters }: { chapters: ChapterLink[] }) {
   return (
     <Link
       href={resuming && next ? next.url : '/docs'}
-      className="group flex items-center gap-2 rounded-full bg-fd-primary px-6 py-3 font-medium text-fd-primary-foreground transition-all duration-300 ease-(--ease-out-soft) hover:shadow-(--shadow-card)"
+      className="group inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3.5 font-semibold sm:px-7 text-brand-ink transition-all duration-300 ease-(--ease-out-soft) hover:-translate-y-0.5 hover:shadow-[0_10px_36px_-6px_color-mix(in_srgb,var(--color-brand)_55%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       {resuming && next ? `Continue: ${nextTitle}` : 'Start learning'}
       <ArrowRight className="size-4 transition-transform duration-300 ease-(--ease-out-soft) group-hover:translate-x-0.5" />

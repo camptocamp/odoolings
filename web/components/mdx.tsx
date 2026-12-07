@@ -1,6 +1,6 @@
 import defaultMdxComponents from 'fumadocs-ui/mdx';
 import type { MDXComponents } from 'mdx/types';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Steps, Step } from 'fumadocs-ui/components/steps';
 import { Files, File, Folder } from 'fumadocs-ui/components/files';
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
@@ -13,6 +13,8 @@ import { Icon } from '@/components/icon';
 import { BreakIt } from '@/components/break-it';
 import { MigrationChecklist } from '@/components/migration-checklist';
 import { CopyOnlyCodeBlock } from '@/components/copy-button';
+import { ImageZoom } from 'fumadocs-ui/components/image-zoom';
+import { cn } from '@/lib/cn';
 
 // ```console/```python blocks stash their prompt-stripped, output-dropped copy text as
 // `data-copy` (see lib/copy-only-input.ts). When present, swap in a copy button that uses
@@ -27,6 +29,13 @@ function pre(props: Parameters<NonNullable<typeof defaultMdxComponents.pre>>[0] 
       {children}
     </CopyOnlyCodeBlock>
   );
+}
+
+// Screenshots are shown at about half their size, so a click opens them at full size.
+function img(props: Parameters<NonNullable<typeof defaultMdxComponents.img>>[0]) {
+  // MDX types `src` as string | Blob; the images fumadocs-mdx hands over are strings or static imports
+  const zoomProps = props as ComponentProps<typeof ImageZoom>;
+  return <ImageZoom {...zoomProps} className={cn('rounded-lg', zoomProps.className)} />;
 }
 
 // A step the reader can do by clicking or by typing. The UI comes first because that is
@@ -44,6 +53,7 @@ export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
     pre,
+    img,
     Quiz,
     Mermaid,
     Term,

@@ -12,6 +12,7 @@ import { JsonLd } from '@/components/json-ld';
 import { getMDXComponents } from '@/components/mdx';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
+import { findNeighbour } from 'fumadocs-core/page-tree';
 import { chapterIdFromUrl, isJourneyChapter, tierFromUrl } from '@/lib/chapter-id';
 import { TierBadge } from '@/components/tier-badge';
 import { authorId, courseId, courseName, isIndexableDocsPage } from '@/lib/seo';
@@ -94,6 +95,12 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
     });
   }
 
+  const neighbour = chapterId ? findNeighbour(source.getPageTree(), page.url).next : undefined;
+  const next =
+    neighbour && typeof neighbour.name === 'string'
+      ? { url: neighbour.url, title: neighbour.name }
+      : null;
+
   const structuredData = published
     ? {
         '@context': 'https://schema.org',
@@ -105,6 +112,7 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
     <>
       {structuredData ? <JsonLd data={structuredData} /> : null}
       <DocsPage toc={page.data.toc} full={page.data.full}>
+        <span id="main-content" tabIndex={-1} className="sr-only" />
         <DocsTitle>{page.data.title}</DocsTitle>
         {tier ? <TierBadge tier={tier} track={isTrack ? 'Deep dive: Inventory' : undefined} /> : null}
         <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
@@ -125,7 +133,7 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
           />
         </DocsBody>
         {chapterId && !isTrack ? <GoDeeper chapter={chapterId} /> : null}
-        <MarkComplete />
+        <MarkComplete next={next} />
       </DocsPage>
     </>
   );
