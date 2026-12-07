@@ -31,7 +31,44 @@ export function Mermaid({
     void (async () => {
       try {
         const { default: mermaid } = await import('mermaid');
-        mermaid.initialize({ startOnLoad: false, theme, fontFamily: 'inherit' });
+        // Mermaid wants literal colours, so read the design tokens: diagrams then
+        // follow the palette, and the theme switch, without a second copy of it.
+        const css = getComputedStyle(document.documentElement);
+        const token = (name: string) => css.getPropertyValue(name).trim();
+        mermaid.initialize({
+          startOnLoad: false,
+          theme: 'base',
+          fontFamily: 'inherit',
+          themeVariables: {
+            darkMode: theme === 'dark',
+            background: token('--color-fd-background'),
+            textColor: token('--color-fd-foreground'),
+            primaryColor: token('--tone-sand'),
+            primaryTextColor: token('--color-fd-foreground'),
+            primaryBorderColor: token('--color-brand'),
+            secondaryColor: token('--tone-sky'),
+            tertiaryColor: token('--tone-sage'),
+            lineColor: token('--color-brand-grey'),
+            edgeLabelBackground: token('--color-fd-background'),
+            clusterBkg: token('--tone-sky'),
+            clusterBorder: token('--color-fd-border'),
+            noteBkgColor: token('--tone-sky'),
+            noteTextColor: token('--color-fd-foreground'),
+            noteBorderColor: token('--color-brand-grey'),
+            todayLineColor: token('--color-fd-foreground'),
+            gridColor: token('--color-fd-border'),
+            sectionBkgColor: token('--color-fd-card'),
+            altSectionBkgColor: token('--color-fd-background'),
+            sectionBkgColor2: token('--color-fd-card'),
+            taskBkgColor: token('--tone-sand'),
+            taskBorderColor: token('--color-brand'),
+            taskTextColor: token('--color-fd-foreground'),
+            taskTextOutsideColor: token('--color-fd-foreground'),
+            activeTaskBkgColor: token('--color-brand'),
+            activeTaskBorderColor: token('--color-brand'),
+            taskTextDarkColor: token('--color-brand-ink'),
+          },
+        });
         const out = await mermaid.render(`m${id}`, chart.trim());
         if (active) setSvg(out.svg);
       } catch {

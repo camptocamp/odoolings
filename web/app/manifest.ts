@@ -11,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: `${basePath}/`,
     scope: `${basePath}/`,
     display: 'standalone',
-    background_color: '#f7fbfc',
-    theme_color: '#c26157',
+    background_color: '#ffffff',
+    theme_color: '#ff680a',
     icons: [
       {
         src: `${basePath}/brand/odoolings-avatar-paper.png`,

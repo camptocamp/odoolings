@@ -24,8 +24,8 @@ import './global.css';
 export const viewport: Viewport = {
   colorScheme: 'light dark',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f7fbfc' },
-    { media: '(prefers-color-scheme: dark)', color: '#0f1f22' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#15181a' },
   ],
 };
 

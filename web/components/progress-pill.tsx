@@ -32,13 +32,13 @@ export function ProgressPill() {
         aria-valuenow={done}
       >
         <span
-          className="absolute inset-y-0 left-0 rounded-full bg-fd-primary transition-all"
+          className="absolute inset-y-0 left-0 rounded-full bg-brand transition-all"
           style={{ width: `${pct}%` }}
         />
       </span>
       {done}/{TOTAL_CHAPTERS}
       {s > 1 && (
-        <span className="flex items-center gap-0.5 text-orange-500">
+        <span className="flex items-center gap-0.5 text-fd-primary">
           <Flame className="size-3.5" />
           {s}
         </span>

@@ -152,7 +152,7 @@ export default function HomePage() {
       <section className="relative isolate overflow-hidden rounded-(--radius-card) bg-(--hero-surface) px-4 py-20 text-center text-(--hero-foreground) md:px-8 md:py-28">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_58%_52%_at_50%_0%,var(--color-fd-primary),transparent_72%)] opacity-35"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_58%_52%_at_50%_0%,var(--color-brand),transparent_72%)] opacity-35"
         />
         <p className="eyebrow mx-auto w-fit text-(--hero-muted)">
           Free &amp; open source · Odoo 19 Community
@@ -179,9 +179,10 @@ export default function HomePage() {
         {/* odoolings teaser */}
         <div className="mx-auto mt-14 max-w-lg rounded-(--radius-card) border border-white/15 bg-black/30 p-5 text-start font-mono text-sm shadow-(--shadow-card) backdrop-blur-sm">
           <p className="text-(--hero-muted)">$ python odoolings.py check ch09</p>
-          <p className="text-green-600 dark:text-green-400">✔ model librefleet.vehicle exists</p>
-          <p className="text-green-600 dark:text-green-400">✔ field mileage is Float</p>
-          <p className="text-red-600 dark:text-red-400">✘ smart button shows service count</p>
+          {/* the stage is dark in both modes, so no dark: variants here */}
+          <p className="text-green-400">✔ model librefleet.vehicle exists</p>
+          <p className="text-green-400">✔ field mileage is Float</p>
+          <p className="text-red-400">✘ smart button shows service count</p>
           <p className="pl-4 text-(--hero-muted)">
             hint: a computed Integer + a button of type &quot;object&quot;…
           </p>

@@ -24,7 +24,8 @@ function PixelLetters({ interactive = false }: { interactive?: boolean }) {
         'inline-block',
         interactive &&
           'transition-transform duration-500 ease-(--ease-out-soft) hover:-translate-y-[0.04em] motion-reduce:transition-none motion-reduce:hover:translate-y-0',
-        signal && 'text-fd-primary',
+        // the hero stage is dark in both modes, so it takes the vivid orange
+        signal && (interactive ? 'text-brand' : 'text-fd-primary'),
       )}
       key={`${character}-${index}`}
       style={{ fontFamily: family }}
@@ -52,7 +53,7 @@ export function OdoolingsLogo() {
 /**
  * The display wordmark mixes Geist's pixel alphabets letter by letter. The
  * treatment echoes the checker-at-work idea without making body copy harder
- * to read, and keeps the Odoo/violet split unique to this project.
+ * to read, and keeps the Odoo/orange split unique to this project.
  */
 export function OdoolingsWordmark({ className }: { className?: string }) {
   return (
