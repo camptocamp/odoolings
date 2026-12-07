@@ -174,7 +174,7 @@ export default function HomePage() {
       </section>
 
       {/* what makes it different */}
-      <section className="rounded-(--radius-card) bg-fd-card px-6 py-16 md:px-12">
+      <section className="page-x rounded-(--radius-card) bg-fd-card py-16">
         <p className="eyebrow text-fd-muted-foreground">Why this one</p>
         <h2 className="mt-3 max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">
           A free Odoo tutorial built for practice, not reading.
@@ -193,7 +193,7 @@ export default function HomePage() {
       </section>
 
       {/* learning path */}
-      <section className="rounded-(--radius-card) bg-fd-card px-6 py-16 md:px-12">
+      <section className="page-x rounded-(--radius-card) bg-fd-card py-16">
         <p className="eyebrow text-fd-muted-foreground">The path</p>
         <h2 className="mt-3 max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">
           One project, three tiers.
@@ -234,7 +234,7 @@ export default function HomePage() {
       </section>
 
       {/* deep dives */}
-      <section className="rounded-(--radius-card) bg-fd-card px-6 py-16 md:px-12">
+      <section className="page-x rounded-(--radius-card) bg-fd-card py-16">
         <p className="eyebrow text-fd-muted-foreground">Deep dives</p>
         <h2 className="mt-3 max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">
           One domain, all the way down.

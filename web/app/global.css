@@ -96,6 +96,35 @@ html {
   background: color-mix(in srgb, var(--color-fd-background) 88%, transparent);
 }
 
+/* Landing page grid. Every band, and the bar below, shares the hero's content
+   column: a centred max-w-6xl box plus its own padding. */
+.page-x {
+  --inset: 1.25rem;
+  padding-inline: calc(max(0px, (100% - 72rem) / 2) + var(--inset));
+}
+
+@media (min-width: 40rem) {
+  .page-x {
+    --inset: 2rem;
+  }
+}
+
+/* The bar spans the window (not the 0.75rem-inset bands), so it adds that inset
+   to its padding and caps at the same width plus the inset on both sides. */
+#nd-home-layout {
+  --fd-layout-width: 73.5rem;
+}
+
+#nd-home-layout #nd-nav nav > div:first-child {
+  padding-inline: 2rem;
+}
+
+@media (min-width: 40rem) {
+  #nd-home-layout #nd-nav nav > div:first-child {
+    padding-inline: 2.75rem;
+  }
+}
+
 /* Large display headings: tight tracking is what makes them read as a system
    rather than as default browser type. */
 .display-xl {

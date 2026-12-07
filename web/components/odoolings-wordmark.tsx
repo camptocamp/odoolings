@@ -38,11 +38,11 @@ function PixelLetters({ interactive = false }: { interactive?: boolean }) {
 /** Compact brand mark for the home and docs navigation bars. */
 export function OdoolingsLogo() {
   return (
-    <span className="inline-flex rounded-full bg-(--tone-violet) px-4 py-2.5 transition-transform duration-300 ease-(--ease-out-soft) hover:scale-[1.03] motion-reduce:transition-none motion-reduce:hover:scale-100">
+    <span className="inline-flex py-2 transition-opacity duration-300 hover:opacity-70 motion-reduce:transition-none">
       <span className="sr-only">Odoolings</span>
       <span
         aria-hidden="true"
-        className="inline-flex items-baseline whitespace-nowrap text-[1.35rem] leading-none font-normal tracking-[-0.075em] uppercase"
+        className="inline-flex items-baseline whitespace-nowrap text-[1.5rem] leading-none font-normal tracking-[-0.075em] uppercase"
       >
         <PixelLetters />
       </span>
