@@ -17,7 +17,7 @@ import { JsonLd } from '@/components/json-ld';
 import { OdoolingsWordmark } from '@/components/odoolings-wordmark';
 import { chapterIdFromUrl, isJourneyChapter } from '@/lib/chapter-id';
 import { authorId, courseId, courseName, isIndexableDocsPage } from '@/lib/seo';
-import { appDescription, appName, canonicalUrl } from '@/lib/shared';
+import { appDescription, appName, canonicalUrl, gitConfig } from '@/lib/shared';
 import { source } from '@/lib/source';
 
 const TIERS: { icon: typeof Wrench; name: string; parts: string; blurb: string; tone: Tone; href: string }[] = [
@@ -145,9 +145,16 @@ const STRUCTURED_DATA = {
   ],
 } as const;
 
+const repo = `https://github.com/${gitConfig.user}/${gitConfig.repo}`;
+const footerLink = 'underline underline-offset-2 transition-colors hover:text-fd-foreground';
+
 export default function HomePage() {
   return (
-    <div className="flex flex-1 flex-col gap-3 px-3 pb-3">
+    <div
+      id="main-content"
+      tabIndex={-1}
+      className="flex flex-1 flex-col gap-3 px-3 pb-3 focus:outline-none"
+    >
       <JsonLd data={STRUCTURED_DATA} />
       {/* hero */}
       <section className="overflow-hidden rounded-(--radius-card) bg-(--hero-surface) text-(--hero-foreground)">
@@ -263,6 +270,23 @@ export default function HomePage() {
           ))}
         </CardGrid>
       </section>
+
+      <footer className="page-x flex flex-col gap-2 pt-6 pb-8 text-sm text-fd-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:pb-16">
+        <p>
+          Free and open source. Prose and images are{' '}
+          <a href={`${repo}/blob/${gitConfig.branch}/LICENSE-content`} className={footerLink}>
+            CC BY-SA 4.0
+          </a>
+          , code is{' '}
+          <a href={`${repo}/blob/${gitConfig.branch}/LICENSE-code`} className={footerLink}>
+            AGPL-3.0
+          </a>
+          .
+        </p>
+        <a href={repo} className={footerLink}>
+          Source on GitHub
+        </a>
+      </footer>
     </div>
   );
 }

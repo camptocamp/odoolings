@@ -89,6 +89,11 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* Keyboard focus rings in the ring colour: 5.7:1 on white, 6.2:1 on the dark page. */
+:focus-visible {
+  outline-color: var(--color-fd-ring);
+}
+
 /* Keep both navigation shells on the same softly floating surface. */
 #nd-nav > *,
 #nd-subnav > * {

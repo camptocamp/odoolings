@@ -6,7 +6,11 @@ import { baseOptions, homeLinks } from '@/lib/layout.shared';
 export default function NotFound() {
   return (
     <HomeLayout {...baseOptions()} links={homeLinks}>
-      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 py-24 text-center">
+      <div
+        id="main-content"
+        tabIndex={-1}
+        className="flex flex-1 flex-col items-center justify-center gap-5 px-6 py-24 text-center focus:outline-none"
+      >
         <p
           aria-hidden
           className="text-[clamp(6rem,24vw,12rem)] leading-none text-fd-primary"

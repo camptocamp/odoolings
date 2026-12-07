@@ -112,6 +112,7 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
     <>
       {structuredData ? <JsonLd data={structuredData} /> : null}
       <DocsPage toc={page.data.toc} full={page.data.full}>
+        <span id="main-content" tabIndex={-1} className="sr-only" />
         <DocsTitle>{page.data.title}</DocsTitle>
         {tier ? <TierBadge tier={tier} track={isTrack ? 'Deep dive: Inventory' : undefined} /> : null}
         <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
