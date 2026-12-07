@@ -86,6 +86,8 @@ try {
   assert.match(homeBody, /type="application\/ld\+json"/);
   assert.match(homeBody, /"@type":"Course"/);
   assert.match(homeBody, /Free Odoo 19 development tutorial/);
+  // GitHub Pages serves out/404.html for any unknown URL, so it must be our own page.
+  assert.match(readFileSync('out/404.html', 'utf8'), /Page not found/);
 
   const lessonRoute = '/docs/00-orientation/01-what-odoo-is/';
   const lesson = await fetch(`${origin}${lessonRoute}`);

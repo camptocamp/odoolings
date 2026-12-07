@@ -55,12 +55,14 @@ export function ChapterItem({ item }: { item: PageTree.Item }) {
       className={cn(ITEM_BASE, milestone && 'font-medium text-fd-foreground/80')}
       style={{ paddingInlineStart: itemOffset(depth) }}
     >
-      {/* fixed-width gutter keeps every title on the same left edge */}
-      <span className="mt-px w-5 shrink-0 text-end text-xs tabular-nums opacity-60">
-        {numbered ? numbered[1] : null}
-        {isBoss && <Trophy className="ms-auto size-3.5" />}
-        {isReview && <ClipboardCheck className="ms-auto size-3.5" />}
-      </span>
+      {/* fixed-width gutter keeps every title on the same left edge; root pages have no number to line up with */}
+      {(depth > 0 || numbered || milestone) && (
+        <span className="mt-px w-5 shrink-0 text-end text-xs tabular-nums opacity-60">
+          {numbered ? numbered[1] : null}
+          {isBoss && <Trophy className="ms-auto size-3.5" />}
+          {isReview && <ClipboardCheck className="ms-auto size-3.5" />}
+        </span>
+      )}
       <span className="min-w-0 flex-1 leading-snug">
         {numbered ? numbered[2] : name}
       </span>
