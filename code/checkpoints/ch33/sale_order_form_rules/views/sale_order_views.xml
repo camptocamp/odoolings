@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_order_form_rules" model="ir.ui.view">
+        <field name="name">sale.order.form.rules</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <field name="validity_date" position="attributes">
+                <attribute name="required">1</attribute>
+                <attribute name="readonly" add="state == 'sent'" separator="or"/>
+            </field>
+            <field name="incoterm" position="attributes">
+                <attribute name="readonly">state == 'sale'</attribute>
+            </field>
+        </field>
+    </record>
+
+</odoo>

@@ -3,6 +3,7 @@
   "pages": [
     "31-the-three-inheritance-types",
     "32-extending-core-apps",
+    "33-changing-a-screen-you-didnt-write",
     "34-mail-chatter",
     "35-data-files",
     "36-cron-server-automated-actions",

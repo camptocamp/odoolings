@@ -396,6 +396,10 @@ Default GS1 Nomenclature and can print them on lot labels.
 
 **HS code**: the Harmonized System number customs use to classify goods, kept on the product with its **Origin of Goods** (`hs_code`, `country_of_origin`). Carrier connectors print both on customs forms (Inventory chapter 11).
 
+**Incoterm**: an international trade rule, such as EXW or DAP, saying who pays the
+shipping and at which point the goods become the buyer's. Odoo keeps it on the sales
+order as `incoterm`, a field the `sale_stock` bridge adds (chapter 33).
+
 **inventory adjustment (counting)**: writing a **Counted** quantity on a quant in
 Physical Inventory and applying it: Odoo moves the difference between the shelf and the
 virtual **Inventory adjustment** location, which in Odoo 19 also receives scraps. A count
@@ -1198,8 +1202,10 @@ lifecycle.
 **XML id (external id)**: the stable handle a data record is registered under
 (`librefleet.group_librefleet_user`), used by `ref()` in XML, `env.ref()` in Python,
 and CSV reference columns. Resolves against the database, which is why a missing one
-only fails where the record was never loaded (fresh installs). Chapter 35 goes
-deeper.
+only fails where the record was never loaded (fresh installs). Built from the module's
+folder name and the record's `id`: `<record id="view_order_form">` in `sale` is
+`sale.view_order_form`. A view's `name` field is only a label and cannot be referenced
+(chapter 33). Chapter 35 goes deeper.
 
 **ZPL**: Zebra Programming Language, the text format thermal label printers read. Every
 Inventory label with a ZPL variant (product, lot, package, operation type) prints as ZPL

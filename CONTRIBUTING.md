@@ -48,7 +48,7 @@ has, or the screens will show apps they have not installed.
 |---|---|---|
 | `tour` | `crm` + `sale_management` + demo | ch4 only (its point is the menu changing as two apps install) |
 | `tutorial` | LibreFleet, no business apps | the dev track: ch5-20, ch31-32, ch34-42, ch45, ch47, ch53-55 |
-| `functional` | sale/purchase/stock/mrp/crm/loyalty + demo | Parts 4-5 (ch21-30), then ch43, ch50-52, ch54 |
+| `functional` | sale/purchase/stock/mrp/crm/loyalty + demo | Parts 4-5 (ch21-30), then ch33, ch43, ch50-52, ch54 |
 
 ### The authoring workspace
 

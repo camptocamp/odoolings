@@ -22,6 +22,7 @@ import tarfile
 import time
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 import xmlrpc.client
 
 
@@ -1824,6 +1825,53 @@ def _a_draft_sale_line(env):
         "nothing to test the constraint against. Run this against the "
         "functional database.")
     return lines[0]
+
+
+def _form_rules_module(env):
+    rows = env.call("ir.module.module", "search_read",
+                    [("name", "=", "sale_order_form_rules")],
+                    fields=["state", "installed_version", "dependencies_id"])
+    assert rows, (
+        "sale_order_form_rules is not in the module list, so Odoo cannot see "
+        "addons/sale_order_form_rules. Check the folder name and that it holds "
+        "a __manifest__.py, then Apps > Update Apps List.")
+    return rows[0]
+
+
+def form_rules_depend_on_sale_stock(env):
+    module = _form_rules_module(env)
+    deps = env.call("ir.module.module.dependency", "read",
+                    module["dependencies_id"], ["name"])
+    names = sorted(d["name"] for d in deps)
+    assert "sale_stock" in names, (
+        "the manifest depends on %s. Incoterm is added by sale_stock's view, so "
+        "sale_stock must load before your module: depends: ['sale_stock']. "
+        "Upgrade once after the change, so Odoo reads the manifest again." % names)
+
+
+def form_rules_version_bumped(env):
+    version = _form_rules_module(env)["installed_version"]
+    assert version == "19.0.1.1.0", (
+        "the manifest on disk says %r. Adding the Incoterm rule is a change, so "
+        "the version goes to 19.0.1.1.0." % version)
+
+
+def form_rules_uninstalled_form_restored(env):
+    state = _form_rules_module(env)["state"]
+    assert state == "uninstalled", (
+        "sale_order_form_rules is %r. The last step uninstalls it: Apps, search "
+        "Sale Order Form Rules, then the dots menu > Uninstall." % state)
+    views = env.call("sale.order", "get_views", [[False, "form"]])
+    arch = ET.fromstring(views["views"]["form"]["arch"])
+    validity = arch.find(".//field[@name='validity_date']")
+    incoterm = arch.find(".//field[@name='incoterm']")
+    assert validity.get("required") is None and incoterm.get("readonly") is None, (
+        "the module is uninstalled, but the quotation form still has a rule on "
+        "Expiration or Incoterm. Another module of yours patches the same "
+        "fields: search addons/ for name=\"validity_date\".")
+    assert validity.get("readonly") == "state in ['cancel', 'sale']", (
+        "Expiration's readonly is %r, not core's own condition. Something else "
+        "still patches it." % validity.get("readonly"))
 
 
 def discount_limit_module_installed(env):
@@ -4609,6 +4657,15 @@ CHAPTERS = {
          "Declare librefleet_is_part on product.template ONLY. product.product "
          "_inherits the template, so ch31's delegation exposes it unstored."),
     ],
+    "ch33": [
+        ("sale_order_form_rules depends on sale_stock", form_rules_depend_on_sale_stock,
+         "Run this against the functional database: --db functional."),
+        ("its version was bumped for the Incoterm rule", form_rules_version_bumped,
+         "Edit version in addons/sale_order_form_rules/__manifest__.py."),
+        ("it is uninstalled, and the quotation form is core's again",
+         form_rules_uninstalled_form_restored,
+         "Uninstalling an extension view removes its patches; nothing else changes."),
+    ],
     "ch34": [
         ("the order inherits mail.thread and mail.activity.mixin", order_has_mail_mixins,
          "_inherit = [\"mail.thread\", \"mail.activity.mixin\"] alongside _name: the "
@@ -5447,18 +5504,18 @@ def cmd_diff(env):
 # its checks, exactly as a reader going chapter by chapter would have.
 
 ORDER = (["ch%02d" % n for n in range(1, 16)] + ["boss2"]
-         + ["ch%02d" % n for n in range(16, 33)] + ["ch%02d" % n for n in range(34, 57)]
+         + ["ch%02d" % n for n in range(16, 57)]
          + ["inv%02d" % n for n in range(1, 16)] + ["inv-boss"]
          + ["mrp%02d" % n for n in range(1, 16)] + ["mrp-boss"])
 TUTORIAL = (["ch05", "ch06"] + ["ch%02d" % n for n in range(8, 16)] + ["boss2"]
             + ["ch%02d" % n for n in range(16, 21)] + ["ch31", "ch32"] + ["ch%02d" % n for n in range(34, 43)]
             + ["ch45", "ch47", "ch53", "ch54", "ch55"])
-FUNCTIONAL = ["ch%02d" % n for n in range(21, 31)] + ["ch43", "ch50", "ch51", "ch52", "ch54"]
+FUNCTIONAL = ["ch%02d" % n for n in range(21, 31)] + ["ch33", "ch43", "ch50", "ch51", "ch52", "ch54"]
 WAREHOUSE = ["inv%02d" % n for n in range(1, 16)] + ["inv-boss"]  # the Inventory deep dive
 FACTORY = ["mrp%02d" % n for n in range(1, 16)] + ["mrp-boss"]  # the Manufacturing deep dive
 SELF_BUILT = {"ch04": "tour", "ch05": "tutorial", "ch21": "functional", "inv01": "warehouse", "mrp01": "factory"}
-# boss2 builds a module of its own that no later chapter uses
-NOT_REPLAYED = {"boss2"}
+# boss2 builds a module of its own that no later chapter uses; ch33 uninstalls its own
+NOT_REPLAYED = {"boss2", "ch33"}
 # where start fetches checkpoints; override to test checkpoints that are not on main yet
 FETCH_URL = os.environ.get("ODOOLINGS_FETCH_URL", "https://github.com/ronitjadhav/odoolings/archive/main.tar.gz")
 CHECKPOINT_PREFIX = "odoolings-main/code/checkpoints/"
@@ -5478,7 +5535,7 @@ CHECKPOINTS = {
     "ch16": {"librefleet": "19.0.1.9.0"}, "ch17": {"librefleet": "19.0.1.10.0"},
     "ch18": {"librefleet": "19.0.1.11.0"}, "ch19": {"librefleet": "19.0.1.13.0"},
     "ch20": {"librefleet": "19.0.1.15.0"}, "ch31": {"librefleet": "19.0.1.16.0"},
-    "ch32": {"librefleet": "19.0.1.17.0"},
+    "ch32": {"librefleet": "19.0.1.17.0"}, "ch33": {"sale_order_form_rules": "19.0.1.1.0"},
     "ch34": {"librefleet": "19.0.1.18.0"},
     "ch35": {"librefleet": "19.0.1.20.0"}, "ch36": {"librefleet": "19.0.1.21.0"},
     "ch37": {"librefleet": "19.0.1.22.0"}, "ch38": {"librefleet": "19.0.1.23.0"},
