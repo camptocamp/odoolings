@@ -6,7 +6,7 @@ from odoo.tests import TransactionCase, tagged
 @tagged("post_install", "-at_install")
 class TestServiceOrder(TransactionCase):
     """Every fixture is built here, on purpose: this module installs with
-    --without-demo (chapter 34's rule), so a test that reaches for a demo
+    --without-demo (chapter 35's rule), so a test that reaches for a demo
     record instead is a test that only passes on the author's machine."""
 
     @classmethod
@@ -74,7 +74,7 @@ class TestServiceOrder(TransactionCase):
             wizard.action_confirm()
 
     def test_maintenance_reminder_is_idempotent(self):
-        """Chapter 35: running the reminder twice must not create two activities."""
+        """Chapter 36: running the reminder twice must not create two activities."""
         vehicle = self.env["librefleet.vehicle"].create({"license_plate": "TEST-002"})
         vehicle.action_send_maintenance_reminders()
         vehicle.action_send_maintenance_reminders()

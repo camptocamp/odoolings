@@ -43,7 +43,7 @@
             <field name="domain_force">[(1, '=', 1)]</field>
         </record>
 
-        <!-- ch37: the portal ACL above grants read on the model, this rule is
+        <!-- ch38: the portal ACL above grants read on the model, this rule is
              what actually keeps one customer from reading another's orders.
              Without it every portal user could read every service order. -->
         <record id="rule_service_order_portal" model="ir.rule">

@@ -3,11 +3,11 @@
   "pages": [
     "31-the-three-inheritance-types",
     "32-extending-core-apps",
-    "33-mail-chatter",
-    "34-data-files",
-    "35-cron-server-automated-actions",
-    "36-qweb-pdf-reports",
-    "37-controllers-portal",
-    "38-testing"
+    "34-mail-chatter",
+    "35-data-files",
+    "36-cron-server-automated-actions",
+    "37-qweb-pdf-reports",
+    "38-controllers-portal",
+    "39-testing"
   ]
 }

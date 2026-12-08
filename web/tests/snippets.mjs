@@ -1,7 +1,7 @@
 // node tests/snippets.mjs
 //
 // Three ways a code snippet can be wrong in a way no reader can see coming, all
-// three found in ch32/ch33 by a reader working through the book rather than by
+// three found in ch32/ch34 by a reader working through the book rather than by
 // review. They share a shape: the module upgrades cleanly and the work is
 // simply absent, so there is no error to search for.
 //
@@ -17,7 +17,7 @@
 //    working from the shell gets `no such file or directory` and no way to know
 //    the chapter, not their typing, was at fault.
 // 5. A manifest "depends" list that no longer matches the chapter's own
-//    checkpoint. ch33 gained "mail" long after ch35-ch37 and ch46 had quoted the
+//    checkpoint. ch34 gained "mail" long after ch36-ch38 and ch47 had quoted the
 //    list without it, so pasting any of those four dropped a dependency the
 //    module needs, and the module stops loading with an error about a model it
 //    never mentions.
@@ -44,11 +44,11 @@ const docs = files.map((f) => ({ file: f, text: readFileSync(f, 'utf8') }));
 // `${chapter basename}::${snippet path}` for snippets that are deliberately partial.
 const FRAGMENT_ALLOWLIST = new Set([
   '31-the-three-inheritance-types.mdx::views/librefleet_menus.xml',
-  '34-data-files.mdx::data/service_type_master.xml',
-  '35-cron-server-automated-actions.mdx::data/maintenance_reminder_cron.xml',
-  '36-qweb-pdf-reports.mdx::report/service_order_report.xml',
-  '37-controllers-portal.mdx::security/librefleet_security.xml',
-  '40-extending-the-web-client.mdx::views/service_order_views.xml',
+  '35-data-files.mdx::data/service_type_master.xml',
+  '36-cron-server-automated-actions.mdx::data/maintenance_reminder_cron.xml',
+  '37-qweb-pdf-reports.mdx::report/service_order_report.xml',
+  '38-controllers-portal.mdx::security/librefleet_security.xml',
+  '41-extending-the-web-client.mdx::views/service_order_views.xml',
 ]);
 
 const bareRoots = [];
@@ -171,7 +171,7 @@ if (unmadeDirs.length) {
   console.error(`\n${unmadeDirs.length} director(ies) written into before anything creates them:\n`);
   for (const b of unmadeDirs) console.error(`  ${b.file}  first writes ${b.dir}/ with no mkdir`);
   console.error('\n  Add a `$ mkdir -p addons/librefleet/<dir>` console block before the');
-  console.error('  first file, the way chapters 9 and 39 do.');
+  console.error('  first file, the way chapters 9 and 40 do.');
 }
 
 if (bareRoots.length) {

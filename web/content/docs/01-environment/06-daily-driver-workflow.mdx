@@ -137,7 +137,7 @@ chapter 8 on, mostly in module install/upgrade runs:
 | `--stop-after-init` | do the install/upgrade, then exit instead of serving |
 | `--addons-path=...` | where to find modules (ours is in `odoo.conf`) |
 | `--dev=all` | developer features, see below |
-| `--test-enable`, `--test-tags` | run tests, the subject of chapter 38 |
+| `--test-enable`, `--test-tags` | run tests, the subject of chapter 39 |
 
 The pair to burn in now: **`-i` installs, `-u` upgrades.**
 
@@ -188,7 +188,7 @@ day is not "what does `-u` mean" but "I just changed a file, do I need to do any
 | Any other XML or data file | `-u librefleet` | nothing: `xml` covers view architectures only |
 
 "View architecture" in the second row is wider than it sounds: QWeb templates are stored
-as views too, so the reports of chapter 36 and the portal pages of chapter 37 fall in that
+as views too, so the reports of chapter 37 and the portal pages of chapter 38 fall in that
 row as well, not the third. (`xml` also switches off a few internal caches, which is why
 it can feel faster in general, but that has nothing to do with picking up your file
 changes.)
@@ -512,7 +512,7 @@ that's the lesson.
 - **`db drop` takes one database at a time.** `ocdb drop scratch scratch2` is an
   error; run it twice instead.
 - **The log level is configurable, not fixed.** `--log-level=debug_sql` (or
-  `log_level` in the config) shows every SQL statement, which chapter 53 uses to hunt
+  `log_level` in the config) shows every SQL statement, which chapter 54 uses to hunt
   performance problems.
 - **A committed `breakpoint()` is an outage.** In the container the server has no
   terminal, so pdb cannot prompt anyone: the call raises `bdb.BdbQuit` and takes the
@@ -586,7 +586,7 @@ that's the lesson.
    the odoo container.
 4. ⭐⭐⭐ Restart the odoo service with `--log-level=debug_sql` (edit the compose
    `command:` or use `log_level` in `odoo.conf`), open one form view, and count the
-   SQL statements a single page load costs. Keep that number in mind for chapter 53.
+   SQL statements a single page load costs. Keep that number in mind for chapter 54.
 
 ## Further reading
 

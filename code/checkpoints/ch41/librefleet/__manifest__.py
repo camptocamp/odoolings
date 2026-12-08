@@ -3,7 +3,7 @@
 {
     "name": "LibreFleet",
     "summary": "Vehicle workshop & service booking management",
-    "version": "19.0.1.27.0",
+    "version": "19.0.1.26.0",
     "category": "Services",
     "author": "Odoolings readers",
     "website": "https://odoolings.ronit.io/",
@@ -29,8 +29,6 @@
         "views/loaner_views.xml",
         "views/res_partner_views.xml",
         "views/librefleet_menus.xml",
-        # after the menus file: the dashboard menu's parent lives there
-        "views/dashboard_views.xml",
         "wizards/service_order_approve_views.xml",
     ],
     "demo": [
@@ -38,7 +36,7 @@
         "data/librefleet.vehicle-demo.csv",
         "data/service_order_demo.xml",
     ],
-    # ch39: assets are their own manifest key, NOT part of "data". The bundle
+    # ch40: assets are their own manifest key, NOT part of "data". The bundle
     # name decides where the code loads: assets_backend is the web client only.
     "assets": {
         "web.assets_backend": [

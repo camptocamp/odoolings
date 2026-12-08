@@ -272,7 +272,7 @@ def technician_rule_enforced(env):
     assert others, "no service order WITHOUT tina; create the ch12 demo orders"
     # Round-trips through a real write to prove tina has it, restoring the
     # original stage afterward: this check must never leave a side effect on
-    # state later chapters (ch35 on) depend on being in a specific stage.
+    # state later chapters (ch36 on) depend on being in a specific stage.
     target = mine[:1]
     original_stage = tina_env.call(
         "librefleet.service.order", "read", target, fields=["stage"])[0]["stage"]
@@ -1030,7 +1030,7 @@ def product_template_flag_reaches_variants(env):
 
 
 
-# --- ch33: mail & chatter -----------------------------------------------------
+# --- ch34: mail & chatter -----------------------------------------------------
 
 def order_has_mail_mixins(env):
     """mail.thread and mail.activity.mixin bring their own fields with them."""
@@ -1110,7 +1110,7 @@ def order_tracking_actually_posts(env):
             env.call("mail.message", "unlink", ours)
 
 
-# --- ch34: data files -------------------------------------------------------
+# --- ch35: data files -------------------------------------------------------
 
 def service_type_master_data_shipped(env):
     """Tire Rotation ships as noupdate master data, not a manual UI entry."""
@@ -1163,7 +1163,7 @@ def tire_rotation_reads_in_french(env):
     en = env.call("librefleet.service.type", "search_read",
                   [("name", "=", "Tire Rotation")], fields=["name"],
                   context={"lang": "en_US"})
-    assert en, "no Tire Rotation service type found (chapter 34, step 1)"
+    assert en, "no Tire Rotation service type found (chapter 35, step 1)"
     fr = env.call("librefleet.service.type", "read", [en[0]["id"]],
                   fields=["name"], context={"lang": "fr_FR"})
     assert fr[0]["name"] == "Rotation des pneus", (
@@ -1262,7 +1262,7 @@ def _service_report_action(env):
 
 
 def service_report_action_is_registered(env):
-    """A report is a stored ir.actions.report record, same family as chapter 35's server actions."""
+    """A report is a stored ir.actions.report record, same family as chapter 36's server actions."""
     action = _service_report_action(env)
     assert action["model"] == "librefleet.service.order", (
         "the report action's model is %r, expected librefleet.service.order"
@@ -1281,7 +1281,7 @@ def service_report_is_bound_to_the_print_menu(env):
         "the action has no binding_model_id, so it will never appear in a "
         "service order's Print menu")
     assert action["binding_type"] == "report", (
-        "binding_type is %r, expected 'report' (chapter 35's server action "
+        "binding_type is %r, expected 'report' (chapter 36's server action "
         "used binding_type 'action', a report uses 'report')" % action["binding_type"])
 
 
@@ -1537,7 +1537,7 @@ def form_controller_patch_is_scoped(env):
 def _dashboard_component_source(bundle):
     """Slice out just the dashboard module's own source.
 
-    Same lesson as chapter 40's descriptor slice: the bundle carries all of
+    Same lesson as chapter 41's descriptor slice: the bundle carries all of
     core, so a bare substring check proves nothing about the reader's file.
     """
     start = bundle.find("class LibreFleetDashboard")
@@ -1714,7 +1714,7 @@ def librefleet_no_longer_depends_on_base_automation(env):
         "logic moves to librefleet_maintenance_reminder, remove it from depends.")
 
 
-# --- chapter 49: install and run an OCA module (functional db) ----------------
+# --- chapter 50: install and run an OCA module (functional db) ----------------
 
 def _module_state(env, name):
     rows = env.call("ir.module.module", "search_read",
@@ -1757,17 +1757,17 @@ def sale_order_line_has_discount_fixed(env):
         "is monetary and comes from the other module." % ttype)
 
 
-# --- chapter 50: five modules, five ways in (functional db) -------------------
+# --- chapter 51: five modules, five ways in (functional db) -------------------
 
-CH50_MODULES = ("crm_lead_code", "product_secondary_unit", "auditlog",
+CH51_MODULES = ("crm_lead_code", "product_secondary_unit", "auditlog",
                 "web_responsive")
 
 
-def ch50_modules_are_installed(env):
+def ch51_modules_are_installed(env):
     rows = env.call("ir.module.module", "search_read",
-                     [("name", "in", list(CH50_MODULES))], fields=["name", "state"])
+                     [("name", "in", list(CH51_MODULES))], fields=["name", "state"])
     states = {r["name"]: r["state"] for r in rows}
-    missing = [m for m in CH50_MODULES if states.get(m) != "installed"]
+    missing = [m for m in CH51_MODULES if states.get(m) != "installed"]
     assert not missing, (
         "not installed: %s. Each one needs its repository cloned into oca/ AND "
         "an addons_path entry of its own: crm_lead_code is in OCA/crm, "
@@ -1782,7 +1782,7 @@ def auto_install_bridge_arrived(env):
                      fields=["state", "auto_install"])
     assert rows, (
         "sale_order_secondary_unit is not in the module list at all, so "
-        "OCA/sale-workflow is not on your addons path. It is chapter 49's "
+        "OCA/sale-workflow is not on your addons path. It is chapter 50's "
         "clone, keep it there.")
     assert rows[0]["state"] == "installed", (
         "sale_order_secondary_unit is %r, but it declares auto_install and "
@@ -1813,7 +1813,7 @@ def product_secondary_unit_model_exists(env):
         "absence means the module's Python never loaded.")
 
 
-# --- chapter 51: changing an OCA module without forking it (functional db) ----
+# --- chapter 52: changing an OCA module without forking it (functional db) ----
 
 def _a_draft_sale_line(env):
     lines = env.call("sale.order.line", "search_read",
@@ -2351,7 +2351,7 @@ def a_reordering_rule_exists_for_brake_pads(env):
                      fields=["product_min_qty", "product_max_qty"])
     assert rules, (
         "no reordering rule exists for the Brake Pad Set. Inventory > Operations > "
-        "Replenishment > New, and set a minimum and maximum. Chapter 35 covers the "
+        "Replenishment > New, and set a minimum and maximum. Chapter 36 covers the "
         "scheduled action that actually acts on it.")
     assert rules[0]["product_max_qty"] > rules[0]["product_min_qty"] >= 0, (
         "the rule's max (%s) should be greater than its min (%s)"
@@ -4430,7 +4430,7 @@ CHAPTERS = {
          "--with-demo --stop-after-init. Then: odoolings.py check ch21 --db functional"),
         ("it was built with demo data", functional_db_has_demo_data,
          "Odoo 19 installs WITHOUT demo unless you pass --with-demo, and that flag only "
-         "works on a fresh database. Chapter 34 explains why an upgrade cannot add it."),
+         "works on a fresh database. Chapter 35 explains why an upgrade cannot add it."),
         ("a 'Brake Pad Set' template exists, typed as Goods", brake_pad_template_exists,
          "Sales > Products > New. Odoo 19's product types are Goods, Service and Combo."),
         ("it generated at least two variants from one template", brake_pad_generated_variants,
@@ -4609,7 +4609,7 @@ CHAPTERS = {
          "Declare librefleet_is_part on product.template ONLY. product.product "
          "_inherits the template, so ch31's delegation exposes it unstored."),
     ],
-    "ch33": [
+    "ch34": [
         ("the order inherits mail.thread and mail.activity.mixin", order_has_mail_mixins,
          "_inherit = [\"mail.thread\", \"mail.activity.mixin\"] alongside _name: the "
          "list form of _inherit pulls in mixins without renaming your model."),
@@ -4625,7 +4625,7 @@ CHAPTERS = {
          "tracking=True plus mail.thread does this for you. If it posts nothing, check "
          "the field really has tracking=True and that mail.thread is in _inherit."),
     ],
-    "ch34": [
+    "ch35": [
         ("Tire Rotation shipped as noupdate master data", service_type_master_data_shipped,
          "Add data/service_type_master.xml with a noupdate=\"1\" <record>, register "
          "it in the manifest's \"data\" list, then upgrade."),
@@ -4645,7 +4645,7 @@ CHAPTERS = {
          "i18n/fr.po with msgstr \"Rotation des pneus\", then import it with "
          "i18n import -l fr. Both languages then live in the same jsonb column."),
     ],
-    "ch35": [
+    "ch36": [
         ("base_automation is installed", base_automation_is_installed,
          "Add \"base_automation\" to librefleet's depends in __manifest__.py, "
          "then upgrade. It pulls in digest, resource and sms as its own "
@@ -4667,13 +4667,13 @@ CHAPTERS = {
          "the base.automation fired: on_create_or_write, filter_pre_domain "
          "stage != 'done', filter_domain stage = 'done'."),
     ],
-    "ch36": [
+    "ch37": [
         ("the service report action is registered", service_report_action_is_registered,
          "<record model=\"ir.actions.report\">: model librefleet.service.order, "
          "report_type qweb-pdf, report_name \"librefleet.report_service_order\"."),
         ("it is bound to the Print menu", service_report_is_bound_to_the_print_menu,
          "binding_model_id ref to model_librefleet_service_order, "
-         "binding_type \"report\" (chapter 35's server action used \"action\")."),
+         "binding_type \"report\" (chapter 36's server action used \"action\")."),
         ("both templates exist", service_report_templates_exist,
          "Two <template> records: report_service_order (the web.html_container "
          "wrapper, one per selected order) and report_service_order_document "
@@ -4685,7 +4685,7 @@ CHAPTERS = {
          "report_service_order_document. It is the workshop's profit, not "
          "something a customer-facing PDF should carry."),
     ],
-    "ch37": [
+    "ch38": [
         ("the public services page renders", services_page_renders,
          "@http.route(\"/librefleet/services\", type=\"http\", auth=\"public\") "
          "rendering the librefleet.services_page template."),
@@ -4705,7 +4705,7 @@ CHAPTERS = {
          "[('customer_id', '=', user.partner_id.id)]. Without it the ACL "
          "alone lets any portal user read any order."),
     ],
-    "ch39": [
+    "ch40": [
         ("the WorkshopClock component is in the backend bundle",
          workshop_clock_is_in_the_backend_bundle,
          "Add an \"assets\" key to __manifest__.py, a SIBLING of \"data\", "
@@ -4722,7 +4722,7 @@ CHAPTERS = {
          "[[\"stage\", \"not in\", [\"done\", \"cancelled\"]]]). The ORM service "
          "goes through the session, so access rules still apply."),
     ],
-    "ch40": [
+    "ch41": [
         ("the margin widget is registered", margin_widget_is_registered,
          "A component class plus an exported descriptor, then "
          "registry.category(\"fields\").add(\"librefleet_margin\", marginField). "
@@ -4741,7 +4741,7 @@ CHAPTERS = {
          "{...} }) with a record.resModel check inside. A patch applies to "
          "every form view in the client, so the guard is mandatory."),
     ],
-    "ch41": [
+    "ch42": [
         ("the client action record exists", dashboard_client_action_exists,
          "<record model=\"ir.actions.client\"> with tag "
          "\"librefleet_dashboard\", plus a menuitem pointing at it. Register "
@@ -4766,7 +4766,7 @@ CHAPTERS = {
          "Assign technicians to some open (draft/confirmed/in_progress) "
          "orders, or the dashboard renders an empty table."),
     ],
-    "ch42": [
+    "ch43": [
         ("website_sale is installed", website_sale_is_installed,
          "Settings > Apps > eCommerce (or -i website_sale). Run this "
          "chapter's checks with --db functional."),
@@ -4792,7 +4792,7 @@ CHAPTERS = {
          "Enter the actual (or expected) drawer total before clicking "
          "Close Register, or the session reports a fake shortfall."),
     ],
-    "ch46": [
+    "ch47": [
         ("librefleet_maintenance_reminder is installed",
          maintenance_reminder_module_is_installed,
          "mkdir addons/librefleet_maintenance_reminder, move the code and "
@@ -4809,7 +4809,7 @@ CHAPTERS = {
          "against the leftover ir_model_data-tracked rows under module="
          "'librefleet'."),
     ],
-    "ch49": [
+    "ch50": [
         ("sale_fixed_discount is installed",
          sale_fixed_discount_is_installed,
          "Clone OCA/sale-workflow into oca/, add /mnt/oca/sale-workflow to "
@@ -4823,9 +4823,9 @@ CHAPTERS = {
          "The field is the module's whole point. If it is missing, the module "
          "is registered but its code did not load."),
     ],
-    "ch50": [
+    "ch51": [
         ("all four of this chapter's modules are installed",
-         ch50_modules_are_installed,
+         ch51_modules_are_installed,
          "One clone and one addons_path entry per repository, then "
          "-i crm_lead_code,product_secondary_unit,auditlog,web_responsive."),
         ("the auto_install bridge arrived on its own",
@@ -4842,7 +4842,7 @@ CHAPTERS = {
          "This is the chapter's only brand-new model, and it comes from an "
          "OCA module rather than from your own code."),
     ],
-    "ch51": [
+    "ch52": [
         ("sale_fixed_discount_limit is installed and depends on the OCA module",
          discount_limit_module_installed,
          "Scaffold addons/sale_fixed_discount_limit with depends: "
@@ -4859,10 +4859,10 @@ CHAPTERS = {
          "line kept a value, the guard is running somewhere that writes "
          "first, such as an overridden write(), rather than in a constraint."),
     ],
-    "ch34-demo": [
+    "ch35-demo": [
         ("the demo partner exists", demo_partner_exists,
          "Run this against a SCRATCH database installed with --with-demo, e.g. "
-         "python3 odoolings.py check ch34-demo --db tutorial_demo_check. Your real "
+         "python3 odoolings.py check ch35-demo --db tutorial_demo_check. Your real "
          "tutorial database never loads demo data, by design."),
         ("the demo vehicle is owned by the demo partner", demo_vehicle_owned_by_demo_partner,
          "In data/librefleet.vehicle-demo.csv, the owner_id:id column's value must "
@@ -5447,13 +5447,13 @@ def cmd_diff(env):
 # its checks, exactly as a reader going chapter by chapter would have.
 
 ORDER = (["ch%02d" % n for n in range(1, 16)] + ["boss2"]
-         + ["ch%02d" % n for n in range(16, 56)]
+         + ["ch%02d" % n for n in range(16, 33)] + ["ch%02d" % n for n in range(34, 57)]
          + ["inv%02d" % n for n in range(1, 16)] + ["inv-boss"]
          + ["mrp%02d" % n for n in range(1, 16)] + ["mrp-boss"])
 TUTORIAL = (["ch05", "ch06"] + ["ch%02d" % n for n in range(8, 16)] + ["boss2"]
-            + ["ch%02d" % n for n in range(16, 21)] + ["ch%02d" % n for n in range(31, 42)]
-            + ["ch44", "ch46", "ch52", "ch53", "ch54"])
-FUNCTIONAL = ["ch%02d" % n for n in range(21, 31)] + ["ch42", "ch49", "ch50", "ch51", "ch53"]
+            + ["ch%02d" % n for n in range(16, 21)] + ["ch31", "ch32"] + ["ch%02d" % n for n in range(34, 43)]
+            + ["ch45", "ch47", "ch53", "ch54", "ch55"])
+FUNCTIONAL = ["ch%02d" % n for n in range(21, 31)] + ["ch43", "ch50", "ch51", "ch52", "ch54"]
 WAREHOUSE = ["inv%02d" % n for n in range(1, 16)] + ["inv-boss"]  # the Inventory deep dive
 FACTORY = ["mrp%02d" % n for n in range(1, 16)] + ["mrp-boss"]  # the Manufacturing deep dive
 SELF_BUILT = {"ch04": "tour", "ch05": "tutorial", "ch21": "functional", "inv01": "warehouse", "mrp01": "factory"}
@@ -5463,8 +5463,8 @@ NOT_REPLAYED = {"boss2"}
 FETCH_URL = os.environ.get("ODOOLINGS_FETCH_URL", "https://github.com/ronitjadhav/odoolings/archive/main.tar.gz")
 CHECKPOINT_PREFIX = "odoolings-main/code/checkpoints/"
 PRE_COMMIT_FILES = (".pre-commit-config.yaml", ".ruff.toml", ".pylintrc")
-NEEDS_PRE_COMMIT = {"ch45", "ch46", "ch51", "ch52"}
-NEEDS_GH = {"ch45", "ch47", "ch48", "ch51", "ch52"}
+NEEDS_PRE_COMMIT = {"ch46", "ch47", "ch52", "ch53"}
+NEEDS_GH = {"ch46", "ch48", "ch49", "ch52", "ch53"}
 GH_NOTE = ("This chapter uses the GitHub CLI: install `gh` (https://cli.github.com) and sign "
            "in once with `gh auth login`.")
 PRE_COMMIT_NOTE = "This chapter runs pre-commit: install it once with `pip install pre-commit`."
@@ -5478,15 +5478,16 @@ CHECKPOINTS = {
     "ch16": {"librefleet": "19.0.1.9.0"}, "ch17": {"librefleet": "19.0.1.10.0"},
     "ch18": {"librefleet": "19.0.1.11.0"}, "ch19": {"librefleet": "19.0.1.13.0"},
     "ch20": {"librefleet": "19.0.1.15.0"}, "ch31": {"librefleet": "19.0.1.16.0"},
-    "ch32": {"librefleet": "19.0.1.17.0"}, "ch33": {"librefleet": "19.0.1.18.0"},
-    "ch34": {"librefleet": "19.0.1.20.0"}, "ch35": {"librefleet": "19.0.1.21.0"},
-    "ch36": {"librefleet": "19.0.1.22.0"}, "ch37": {"librefleet": "19.0.1.23.0"},
-    "ch38": {"librefleet": "19.0.1.24.0"}, "ch39": {"librefleet": "19.0.1.25.0"},
-    "ch40": {"librefleet": "19.0.1.26.0"}, "ch41": {"librefleet": "19.0.1.27.0"},
-    "ch44": {"librefleet": "19.0.1.28.0"},
-    "ch46": {"librefleet": "19.0.1.29.0", "librefleet_maintenance_reminder": "19.0.1.0.0"},
-    "ch51": {"sale_fixed_discount_limit": "19.0.1.0.0"},
-    "ch53": {"librefleet": "19.0.1.30.0", "librefleet_maintenance_reminder": "19.0.1.0.0"},
+    "ch32": {"librefleet": "19.0.1.17.0"},
+    "ch34": {"librefleet": "19.0.1.18.0"},
+    "ch35": {"librefleet": "19.0.1.20.0"}, "ch36": {"librefleet": "19.0.1.21.0"},
+    "ch37": {"librefleet": "19.0.1.22.0"}, "ch38": {"librefleet": "19.0.1.23.0"},
+    "ch39": {"librefleet": "19.0.1.24.0"}, "ch40": {"librefleet": "19.0.1.25.0"},
+    "ch41": {"librefleet": "19.0.1.26.0"}, "ch42": {"librefleet": "19.0.1.27.0"},
+    "ch45": {"librefleet": "19.0.1.28.0"},
+    "ch47": {"librefleet": "19.0.1.29.0", "librefleet_maintenance_reminder": "19.0.1.0.0"},
+    "ch52": {"sale_fixed_discount_limit": "19.0.1.0.0"},
+    "ch54": {"librefleet": "19.0.1.30.0", "librefleet_maintenance_reminder": "19.0.1.0.0"},
     "inv13": {"librefleet_stock": "19.0.1.0.0"},
     "inv14": {"librefleet_stock": "19.0.1.1.0"},
 }
@@ -5496,19 +5497,19 @@ WAREHOUSE_CODE = ("librefleet", "librefleet_stock")  # the Inventory track's cod
 # What each functional chapter installs, in the order the chapters install it.
 INSTALLS = {
     "ch21": ["sale_management", "purchase", "stock", "mrp", "crm"],
-    "ch42": ["website_sale", "point_of_sale"],
-    "ch49": ["sale_fixed_discount"],
-    "ch50": ["crm_lead_code", "product_secondary_unit", "auditlog", "web_responsive"],
-    "ch51": ["sale_fixed_discount_limit"],
+    "ch43": ["website_sale", "point_of_sale"],
+    "ch50": ["sale_fixed_discount"],
+    "ch51": ["crm_lead_code", "product_secondary_unit", "auditlog", "web_responsive"],
+    "ch52": ["sale_fixed_discount_limit"],
     "inv03": ["sale_management", "purchase"],  # the Buy route, and an order that starts a chain
     "inv04": ["mrp"],
     "inv07": ["product_expiry"],  # Expiration Dates
     "inv10": ["stock_picking_batch"],  # Batch, Wave & Cluster Transfers
     "inv11": ["stock_delivery", "stock_dropshipping", "mrp_subcontracting"],  # Delivery Methods, Dropshipping, Subcontracting
     "inv12": ["stock_landed_costs"],  # Landed Costs
-    "inv13": ["librefleet", "librefleet_stock"],  # chapter 53's LibreFleet, and the bridge inv13 writes
+    "inv13": ["librefleet", "librefleet_stock"],  # chapter 54's LibreFleet, and the bridge inv13 writes
 }
-OCA_REPOS = {  # module -> the OCA repositories it needs, as chapters 49 and 50 clone them
+OCA_REPOS = {  # module -> the OCA repositories it needs, as chapters 50 and 51 clone them
     "sale_fixed_discount": ["sale-workflow", "account-invoicing"],
     "crm_lead_code": ["crm"], "product_secondary_unit": ["product-attribute"],
     "auditlog": ["server-tools"], "web_responsive": ["web"],
@@ -5652,7 +5653,7 @@ def seed_ch32(env):
                                               {"license_plate": "CH22-BBB", "owner_id": marta}])
 
 
-def seed_ch33(env):
+def seed_ch34(env):
     model = "librefleet.service.order"
     env.call("res.users", "write", [env.uid], {"email": "admin@example.com"})
     order = _order(env, "SO/2026/0002")
@@ -5667,13 +5668,13 @@ def seed_ch33(env):
     })
 
 
-def seed_ch34(env):
+def seed_ch35(env):
     french = env.call("res.lang", "search", [("code", "=", "fr_FR")], context={"active_test": False})
     wizard = env.call("base.language.install", "create", {"lang_ids": [(6, 0, french)], "overwrite": True})
     _call(env, "base.language.install", "lang_install", [wizard])
 
 
-def seed_ch35(env):
+def seed_ch36(env):
     model = "librefleet.service.order"
     _run_cron(env, _id(env, "ir.cron", [("code", "like", "action_send_maintenance_reminders")]))
     order = _order(env, "SO/2026/0001")
@@ -5683,7 +5684,7 @@ def seed_ch35(env):
     _call(env, "librefleet.service.order.approve.wizard", "action_confirm", [wizard])
 
 
-def seed_ch39(env):
+def seed_ch40(env):
     env.call("librefleet.service.order", "create", {
         "vehicle_id": _vehicle(env, "SHELL-001"),
         "service_type_id": _service_type(env, "Brake inspection"),
@@ -5691,7 +5692,7 @@ def seed_ch39(env):
     })
 
 
-def seed_ch40(env):
+def seed_ch41(env):
     order = _id(env, "librefleet.service.order", [("vehicle_id.license_plate", "=", "SHELL-001"),
                                                   ("scheduled_start", "=", "2026-12-01 09:00:00")])
     env.call("librefleet.service.order.line", "create", {
@@ -5700,7 +5701,7 @@ def seed_ch40(env):
     })
 
 
-def seed_ch41(env):
+def seed_ch42(env):
     model = "librefleet.service.order"
     tina = _id(env, "res.users", [("login", "=", "tina")])
     env.call(model, "write", [_order(env, "SO/2026/0002")], {"technician_ids": [(6, 0, [tina])]})
@@ -5966,7 +5967,7 @@ def seed_ch30(env):
     _validate(env, delivery)
 
 
-def seed_ch49(env):
+def seed_ch50(env):
     _settings(env, group_discount_per_so_line=True)
 
 
@@ -6677,21 +6678,21 @@ def seed_mrp03(env):
 
 SEEDS = {
     "ch06": seed_ch06, "ch09": seed_ch09, "ch10": seed_ch10, "ch11": seed_ch11,
-    "ch12": seed_ch12, "ch15": seed_ch15, "ch32": seed_ch32, "ch33": seed_ch33,
-    "ch34": seed_ch34, "ch35": seed_ch35, "ch39": seed_ch39, "ch40": seed_ch40,
-    "ch41": seed_ch41,
+    "ch12": seed_ch12, "ch15": seed_ch15, "ch32": seed_ch32, "ch34": seed_ch34,
+    "ch35": seed_ch35, "ch36": seed_ch36, "ch40": seed_ch40, "ch41": seed_ch41,
+    "ch42": seed_ch42,
     "ch21": seed_ch21, "ch22": seed_ch22, "ch23": seed_ch23, "ch24": seed_ch24,
     "ch25": seed_ch25, "ch26": seed_ch26, "ch27": seed_ch27, "ch28": seed_ch28,
-    "ch29": seed_ch29, "ch30": seed_ch30, "ch49": seed_ch49,
+    "ch29": seed_ch29, "ch30": seed_ch30, "ch50": seed_ch50,
     "inv01": seed_inv01, "inv02": seed_inv02, "inv03": seed_inv03, "inv04": seed_inv04,
     "inv05": seed_inv05, "inv06": seed_inv06, "inv07": seed_inv07, "inv08": seed_inv08, "inv09": seed_inv09, "inv10": seed_inv10,
     "inv11": seed_inv11, "inv12": seed_inv12, "inv13": seed_inv13,
     "inv14": seed_inv14, "inv15": seed_inv15, "inv-boss": seed_inv_boss,
     "mrp01": seed_mrp01, "mrp02": seed_mrp02, "mrp03": seed_mrp03,
 }
-# ponytail: ch42's website order and POS session are not redone; no later chapter reads
+# ponytail: ch43's website order and POS session are not redone; no later chapter reads
 # them, so only its installs are replayed and its own checks are skipped
-CHECKS_NOT_REPLAYED = {"ch42"}
+CHECKS_NOT_REPLAYED = {"ch43"}
 
 
 def _installs(chapter, target, db):
@@ -6704,9 +6705,9 @@ def _installs(chapter, target, db):
 def _replay(target, db):
     track = {"tutorial": TUTORIAL, "functional": FUNCTIONAL, "warehouse": WAREHOUSE, "factory": FACTORY}[db]
     chapters = [c for c in ORDER[:ORDER.index(target)] if c in track and c not in NOT_REPLAYED]
-    if target == "ch53" and db == "functional":
-        # ponytail: ch53 only reads Part 4-5 invoices; skipping ch49-51 spares the OCA clones
-        chapters = [c for c in chapters if c <= "ch42"]
+    if target == "ch54" and db == "functional":
+        # ponytail: ch54 only reads Part 4-5 invoices; skipping ch50-52 spares the OCA clones
+        chapters = [c for c in chapters if c <= "ch43"]
     return chapters
 
 
@@ -6758,7 +6759,7 @@ def _oca_needs(ws, repos):
 
 
 def _oca_setup(ws, clone, paths, mount):
-    """What chapter 49 does by hand: clone, mount ./oca, add each repository to addons_path."""
+    """What chapter 50 does by hand: clone, mount ./oca, add each repository to addons_path."""
     for repo in clone:
         subprocess.run(["git", "clone", "--depth", "1", "-b", "19.0",
                         "https://github.com/OCA/%s.git" % repo, os.path.join("oca", repo)],
@@ -6852,7 +6853,7 @@ def _missing_code(env, modules, target):
                 fixes.append("%s: the server cannot find this module" % module)
     if repos:
         fixes.append(
-            "the OCA repositories %s, as chapter 49 sets them up:\n%s\n"
+            "the OCA repositories %s, as chapter 50 sets them up:\n%s\n"
             "    then mount them, under the odoo service's volumes in docker-compose.yml:\n"
             "      - ./oca:/mnt/oca\n"
             "    and append each one to addons_path in odoo.conf: %s"
@@ -6962,7 +6963,7 @@ def cmd_start(a):
     if target in NEEDS_PRE_COMMIT:
         configs = [f for f in PRE_COMMIT_FILES if not (ws and os.path.exists(os.path.join(ws, f)))]
         if ws and configs:
-            plan.append(("add chapter 44's %s to your workspace" % ", ".join(configs), False))
+            plan.append(("add chapter 45's %s to your workspace" % ", ".join(configs), False))
     repos = []
     if "functional" in targets:
         for chapter in _replay(target, "functional"):
@@ -6972,7 +6973,7 @@ def cmd_start(a):
     if clone:
         plan.append(("clone OCA/%s into oca/" % ", OCA/".join(clone), False))
     if paths or mount:
-        plan.append(("edit %s the way chapter 49 does, so Odoo sees oca/"
+        plan.append(("edit %s the way chapter 50 does, so Odoo sees oca/"
                      % " and ".join(n for n, need in (("docker-compose.yml", mount), ("odoo.conf", paths)) if need),
                      True))
     restart = bool(fetch or clone or paths or mount)
@@ -7022,7 +7023,7 @@ def cmd_start(a):
 
     if fetch or (ws and configs):
         print("\nfetching checkpoints ...")
-        files = _fetch(["%s/%s/" % (cp, m) for m, _, cp in fetch] + ["ch44/" + f for f in configs if ws])
+        files = _fetch(["%s/%s/" % (cp, m) for m, _, cp in fetch] + ["ch45/" + f for f in configs if ws])
         for module, version, checkpoint in fetch:
             dest = os.path.join(ws, "addons", module)
             if os.path.isdir(dest):
@@ -7031,9 +7032,9 @@ def cmd_start(a):
                 shutil.move(dest, keep)
             _write_tree(files, "%s/%s/" % (checkpoint, module), dest)
         for name in configs if ws else []:
-            if "ch44/" + name in files:
+            if "ch45/" + name in files:
                 with open(os.path.join(ws, name), "wb") as f:
-                    f.write(files["ch44/" + name])
+                    f.write(files["ch45/" + name])
     if clone or paths or mount:
         print("\nsetting up the OCA repositories ...")
         _oca_setup(ws, clone, paths, mount)
@@ -7071,11 +7072,11 @@ def cmd_start(a):
         print("Your previous %r is kept as %r (drop it in the database manager when you no "
               "longer need it)." % (db, backup))
     if configs and not ws:
-        print("\nThis chapter runs chapter 44's pre-commit stack. Put its three config files at "
+        print("\nThis chapter runs chapter 45's pre-commit stack. Put its three config files at "
               "your workspace root:\n    mkdir -p .checkpoints && curl -sL %s \\\n"
-              "      | tar -xz -C .checkpoints --strip-components=3 'odoolings-main/code/checkpoints/ch44'\n"
-              "    cp .checkpoints/ch44/.pre-commit-config.yaml .checkpoints/ch44/.ruff.toml "
-              ".checkpoints/ch44/.pylintrc ." % FETCH_URL)
+              "      | tar -xz -C .checkpoints --strip-components=3 'odoolings-main/code/checkpoints/ch45'\n"
+              "    cp .checkpoints/ch45/.pre-commit-config.yaml .checkpoints/ch45/.ruff.toml "
+              ".checkpoints/ch45/.pylintrc ." % FETCH_URL)
     if target in NEEDS_PRE_COMMIT:
         print("\n" + PRE_COMMIT_NOTE)
     if target in NEEDS_GH:

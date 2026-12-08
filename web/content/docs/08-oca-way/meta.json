@@ -1,14 +1,14 @@
 {
   "title": "Part 8: The OCA Way",
   "pages": [
-    "43-oca-safari",
-    "44-oca-tooling-on-your-own-module",
-    "45-contributing-to-oca",
-    "46-refactor-into-an-oca-quality-module",
-    "47-reading-oca-at-scale",
-    "48-reading-real-pull-requests",
-    "49-install-and-run-an-oca-module",
-    "50-five-modules-five-ways-in",
-    "51-changing-an-oca-module-without-forking-it"
+    "44-oca-safari",
+    "45-oca-tooling-on-your-own-module",
+    "46-contributing-to-oca",
+    "47-refactor-into-an-oca-quality-module",
+    "48-reading-oca-at-scale",
+    "49-reading-real-pull-requests",
+    "50-install-and-run-an-oca-module",
+    "51-five-modules-five-ways-in",
+    "52-changing-an-oca-module-without-forking-it"
   ]
 }

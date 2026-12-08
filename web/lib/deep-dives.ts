@@ -1,7 +1,7 @@
 /**
  * Which deep-dive chapters go deeper into a journey chapter's topic.
  *
- * The journey (chapters 1 to 55) gives each topic one pass; a deep dive takes one
+ * The journey (chapters 1 to 56) gives each topic one pass; a deep dive takes one
  * domain all the way down. This map is what puts a "Go deeper" card at the end of a
  * journey chapter. Chapters listed here that are not written yet render as "coming",
  * so a reader sees where the depth will be without hitting a dead link.
@@ -68,7 +68,7 @@ export const GO_DEEPER: Record<string, string[]> = {
   '25': ['inv01', 'inv02', 'inv03', 'inv05', 'inv06'],
   '26': ['inv04', 'mrp01'],
   '30': ['inv12'],
-  '53': ['inv15'],
+  '54': ['inv15'],
 };
 
 export function trackOf(chapterId: string): DeepDiveTrack | undefined {

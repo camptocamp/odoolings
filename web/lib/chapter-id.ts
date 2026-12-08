@@ -15,7 +15,7 @@ export function chapterIdFromUrl(url: string): string | null {
   if (parts.length < 2) return null;
   const [parent, last] = parts.slice(-2);
   if (!/^\d{2}-/.test(parent)) return null;
-  // "09" for the journey; "inv01" for a deep-dive track (its own numbering, never 56+)
+  // "09" for the journey; "inv01" for a deep-dive track (its own numbering, never 57+)
   return last.match(/^(\d{2}|[a-z]{2,4}\d{2})-/)?.[1] ?? null;
 }
 

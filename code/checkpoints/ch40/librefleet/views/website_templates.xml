@@ -4,7 +4,7 @@
     <!-- Deliberately not built on web.layout or website.layout: this is a
          standalone type='http', auth='public' page, no website module
          installed. A real marketing page would extend website.layout
-         instead, chapter 42 is where that gets built properly. -->
+         instead, chapter 43 is where that gets built properly. -->
     <template id="services_page" name="LibreFleet Services">
         <html>
             <head><title>LibreFleet Services</title></head>

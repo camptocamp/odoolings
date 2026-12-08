@@ -38,7 +38,7 @@ No signup, no account. Progress and quiz scores live in your browser only.
 
 ## Where it's at
 
-All 55 chapters are written; what's left before launch is polish. See the
+All 56 chapters are written; what's left before launch is polish. See the
 [roadmap](https://camptocamp.github.io/odoolings/docs/roadmap) for the full milestone breakdown.
 
 ## Following the tutorial?

@@ -19,7 +19,7 @@ export const gitConfig = {
   branch: 'main',
 };
 
-export const TOTAL_CHAPTERS = 55;
+export const TOTAL_CHAPTERS = 56;
 
 /** Canonical page URLs always match Next's trailingSlash export setting. */
 export function canonicalUrl(path = '/') {

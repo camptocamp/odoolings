@@ -5,7 +5,7 @@ description: Every piece of Odoo jargon, defined the day a chapter first uses it
 
 **AbstractModel**: a model with no table of its own (`models.AbstractModel`),
 meant to be mixed into other models via the list form of `_inherit`, never
-instantiated directly. `mail.thread` and `mail.activity.mixin` (chapter 33) are
+instantiated directly. `mail.thread` and `mail.activity.mixin` (chapter 34) are
 both `AbstractModel`.
 
 **account.move / account.move.line**: one accounting document and its debit/credit
@@ -24,7 +24,7 @@ separate from `mail.message`. `activity_schedule()` creates one; `action_feedbac
 marks it done and logs the feedback as a chatter note. A model needs
 `mail.activity.mixin` to have activities at all, and `mail.thread` too if
 `action_feedback()` will ever run on it, since the feedback note is posted through
-`message_post_with_source()` (chapter 35).
+`message_post_with_source()` (chapter 36).
 
 **active_test**: a context flag. Default searches silently add `active = True`;
 `with_context(active_test=False)` switches that off so archived records show up too.
@@ -36,7 +36,7 @@ the directory list Odoo scans for them.
 `addons_path` in `odoo.conf` or `--addons-path` on the command line. Odoo scans each
 entry **exactly one level deep**: an immediate child holding a `__manifest__.py` is a
 module, and it does not recurse. Since an OCA repository keeps its modules at the
-repository root, **each repository is its own entry** (chapter 49), which is why real
+repository root, **each repository is its own entry** (chapter 50), which is why real
 deployments have a long comma-separated list. The server logs the resolved list as
 `addons paths: [...]` at startup, including the image's own built-in directories.
 
@@ -50,7 +50,7 @@ module I depend on is installed". Nobody asks for these; they arrive, which is h
 *bridge modules* ship. Two consequences worth knowing: installing one module can install
 others that were waiting for it, possibly from repositories you cloned for something
 else, and Apps hides them behind its default **Apps** facet, since bridges are not flagged
-as applications (chapter 50).
+as applications (chapter 51).
 
 **arch (view architecture)**: the XML document stored in an `ir.ui.view` record's
 `arch` field describing how to render a model (`<list>`, `<form>`, ...). Validated
@@ -66,13 +66,13 @@ served as one file. The bundle name decides where code loads: `web.assets_backen
 the web client, `web.assets_frontend` for public pages. You declare into
 `web.assets_backend` but the browser downloads `web.assets_web`, which includes it.
 Bundles rebuild when the web client requests an uncached hash, **not** on module
-upgrade (chapter 39).
+upgrade (chapter 40).
 
 **automated action (`base.automation`)**: a rule that runs a server action when a
 trigger fires: on create, on write, on a field reaching a value, on a date field
 arriving. Lives in its own module (`base_automation`, not `base`). Under the hood it
 *is* the server action, with a `base_automation_id` linking back, the same
-share-a-row relationship a cron has with the action it schedules (chapter 35).
+share-a-row relationship a cron has with the action it schedules (chapter 36).
 
 **automatic fields**: the columns the ORM maintains on every model without being
 asked: `id`, `create_uid`, `create_date`, `write_uid`, `write_date`, plus the
@@ -120,7 +120,7 @@ do not know about each other, depending on both and holding just the glue. Usual
 `auto_install`, so it appears by itself once both sides are installed;
 `sale_order_secondary_unit` bridges `product_secondary_unit` and `sale`. The same shape,
 written deliberately for one project and *not* auto-installed, is how you change an OCA
-module's behaviour without editing it (chapter 51).
+module's behaviour without editing it (chapter 52).
 
 **button box**: the `<div name="button_box">` at the top of a form sheet holding
 smart buttons. Extensions target it by name to add their own buttons.
@@ -140,13 +140,13 @@ Odoo 19 `code` itself is computed, unstored and **company-dependent** (chapter 2
 **chatter**: the message/activity feed at the bottom (or side) of most form views:
 emails, notes, followers, scheduled activities. Models opt in via `mail.thread` and
 `mail.activity.mixin`, and render it with the single `<chatter/>` view tag
-(chapter 33). Adds no columns to the model's own table; the thread lives in
+(chapter 34). Adds no columns to the model's own table; the thread lives in
 `mail.message`, keyed generically by model and record id.
 
 **CLA**: Contributor License Agreement. The OCA requires every contributor to sign one
 (a one-time, per-person process via a bot check on your first PR) before a merge,
 granting the OCA the rights it needs to keep a module's license enforceable and its
-authorship clear (chapter 45).
+authorship clear (chapter 46).
 
 **classic extension**: `_inherit` with no `_name`. The class *is* the existing
 model: fields land on the same model and the same table. The mechanism behind
@@ -157,7 +157,7 @@ component instead of to the view engine. The record's `tag` is an unvalidated st
 looked up in the `actions` registry, where the JavaScript registered a component under
 the same name; a mismatch throws `KeyNotFoundError` in the browser console and nothing
 anywhere else. The component receives the action record as a prop, so it must spread
-`standardActionServiceProps` (chapter 41).
+`standardActionServiceProps` (chapter 42).
 
 **closing entry (stock)**: the journal entry that brings the stock valuation account to the stock's value under periodic valuation, against the stock variation account. Made from the Inventory Valuation report (`/odoo/stock-valuation-closing`, Generate Entry) or daily or monthly by a scheduled action (Inventory chapter 12).
 
@@ -182,7 +182,7 @@ Force (Manufacturing 3).
 row rather than copying it, so a cron and the action it runs are, structurally, the
 same object viewed two ways. "Run Manually" in Settings > Technical > Scheduled
 Actions calls `method_direct_trigger()`, useful for testing without waiting for the
-schedule (chapter 35).
+schedule (chapter 36).
 
 **COGS (cost of goods sold)**: the expense recognised when goods leave the company. In
 Odoo 19 it is produced by *validating the delivery*, not by invoicing: the stock asset is
@@ -224,7 +224,7 @@ door into Odoo, separate from the ORM-over-RPC traffic the web client normally u
 `type` picks the request/response shape (`"http"` for pages, `"jsonrpc"` for
 programmatic JSON calls, `type="json"` is a deprecated alias since 19.0), `auth`
 picks who can reach it at all (`"public"`, `"user"`, `"none"`), checked before the
-method runs (chapter 37).
+method runs (chapter 38).
 
 **consignment (owner on quants)**: stock on your shelf that belongs to someone else,
 usually a vendor paid only for what you use. The **Consignment** setting
@@ -254,7 +254,7 @@ derives a new recordset with an extended copy.
 **CSV data file**: a data file whose name IS the target model's technical name
 (`ir.model.access.csv`), optionally with a `-suffix` before `.csv`
 (`account.account-kw.csv` in core). Relational columns end in `:id` and hold an
-xml id. Always uniform, one row per record, and (chapter 34) always noupdate when
+xml id. Always uniform, one row per record, and (chapter 35) always noupdate when
 listed under `demo`, never able to opt out of it when listed under `data`, since
 CSV has no equivalent of XML's `<data noupdate="...">` wrapper.
 
@@ -285,7 +285,7 @@ Loads only when a module is *installed* with demo explicitly requested
 (`--with-demo`, Odoo 19's default is *without*); a later `-u` upgrade only reloads
 it if that module's very first install already had it, since Postgres remembers
 per module in `ir_module_module.demo`. See *master data* for the config a module
-does need. Chapter 34 goes deeper, including why an upgrade alone will not add it
+does need. Chapter 35 goes deeper, including why an upgrade alone will not add it
 to a database that never had it.
 
 **depends**: the manifest list of modules yours builds on. It sets load order and is
@@ -299,7 +299,7 @@ Settings) that reveals technical field tooltips and the Settings → Technical m
 
 **development_status**: a manifest key OCA modules use to declare maturity: `Alpha`,
 `Beta` (the silent default when the key is omitted), `Production/Stable`, or `Mature`.
-Shows as a colored badge on the module's generated README (chapter 43); judge a
+Shows as a colored badge on the module's generated README (chapter 44); judge a
 module's fitness for production by this badge before its star count.
 
 **display_name**: the one-line string Odoo uses to present a record (breadcrumbs,
@@ -521,8 +521,8 @@ inheritance, keeping the original so the replacement can still call it
 (`new.origin = getattr(cls, name); setattr(cls, name, new)`). OCA's `auditlog` audits
 any model this way, which is why nothing in the audited model's own source mentions it.
 The hardest kind of Odoo behaviour to trace, and the reason to check the installed
-module list when code cannot explain what a model is doing (chapter 50). The web client
-has its own version, `patch()` from `@web/core/utils/patch` (chapters 40, 50).
+module list when code cannot explain what a model is doing (chapter 51). The web client
+has its own version, `patch()` from `@web/core/utils/patch` (chapters 41, 51).
 
 **mixin**: an `AbstractModel` inherited via the list form of `_inherit` to pull in a
 bundle of ready-made fields and methods (chatter, activities) without any of them
@@ -532,7 +532,7 @@ inheritance mechanism.
 **master data**: config records a module needs to be useful on day one, shipped as
 regular data files (not `demo`), typically wrapped in `noupdate="1"` so a manager's
 later edits (a renamed stage, an adjusted price) survive the next upgrade instead
-of being silently overwritten. Chapter 34's `service_type_master.xml` is an
+of being silently overwritten. Chapter 35's `service_type_master.xml` is an
 example. Contrast with *demo data*, which is optional and disposable.
 
 **master password**: the `admin_passwd` option in `odoo.conf`. It guards
@@ -587,7 +587,7 @@ Give pages a stable `name` so xpaths can anchor on them.
 **noupdate**: a data file's protection against being silently rewritten on the next
 module upgrade. `<data noupdate="1">` opts an XML block in explicitly; every file
 listed under a module's `demo` key gets it automatically, whether XML or CSV
-(chapter 34, verified against Odoo's own loader: `noupdate=kind == 'demo'`). On
+(chapter 35, verified against Odoo's own loader: `noupdate=kind == 'demo'`). On
 upgrade, a noupdate record that already exists (matched by its xml id) is left
 alone, but a *new* noupdate record with no existing xml id is still created
 normally, which is why adding a second master-data record later still works.
@@ -599,7 +599,7 @@ community-maintained module repositories at [github.com/OCA](https://github.com/
 
 **ocabot**: the bot account that runs OCA repository chores from PR comments:
 `/ocabot merge`, migration-issue tracking, and the CLA check on a contributor's
-first PR (chapter 45).
+first PR (chapter 46).
 
 **Odoo SA**: the Belgian company that develops Odoo, ships the yearly release, and
 sells Enterprise subscriptions and hosting (Odoo Online, odoo.sh).
@@ -642,7 +642,7 @@ silently; clearing them is explicit migration work.
 **OWL**: Odoo Web Library, the in-house JavaScript component framework used by the web
 client since Odoo 14, shipped as version 2.8.2 in Odoo 19. A component is a class with
 a `static template` naming a QWeb template, a `setup()` method (hooks go here, not in a
-constructor), and reactive state from `useState` (chapter 39).
+constructor), and reactive state from `useState` (chapter 40).
 
 
 **pre_init_hook / post_init_hook**: manifest keys naming functions, defined in the
@@ -652,7 +652,7 @@ column to a table that already has rows; the post-init one runs after, with the 
 available. `crm_lead_code` uses both to give every pre-existing lead a sequence number,
 which no data file could do. Read them before installing anything on a database that
 matters: a per-row loop in a post-init hook is a maintenance window on real data
-(chapter 50).
+(chapter 51).
 
 **pinning**: fixing every external dependency (OCA repos, Odoo itself) to an exact
 commit or package version so a production build is reproducible from the project repo
@@ -677,7 +677,7 @@ method (Stripe, PayPal, Wire Transfer, ...), disabled by default for every metho
 Odoo ships. A `payment.transaction` links a specific attempt back to whatever
 document it's paying for (a `sale.order`, an invoice); a manual provider like Wire
 Transfer leaves that transaction `pending` until a human confirms the money
-actually arrived, rather than confirming itself (chapter 42).
+actually arrived, rather than confirming itself (chapter 43).
 
 **payment_state**: the *computed* billing summary on an `account.move` (`not_paid`,
 `partial`, `in_payment`, `paid`, `reversed`, `blocked`). Derived from `amount_residual`
@@ -704,7 +704,7 @@ rewrites methods in place, keeping the previous implementation reachable through
 other. **A patch is global and unconditional**: it applies to every instance of that
 class everywhere in the web client, with no way to scope it at registration time, so
 any narrowing (a `record.resModel` check, say) has to happen inside the method body.
-Prefer a registry entry wherever Odoo publishes one (chapter 40).
+Prefer a registry entry wherever Odoo publishes one (chapter 41).
 
 **picking (`stock.picking`)**: one transfer, a batch of `stock.move` lines sharing a
 source, a destination and a `picking_type_id`. A multi-step route (chapter 25) is a chain
@@ -722,11 +722,11 @@ connectivity allows, a different bootstrap from the backend web client's
 consolidated sales entry for every order in the session (`session.move_id`), plus one
 settlement entry per payment method clearing that receivable into the account the
 method actually pays into. The Closing Register screen's Cash Count field defaults to
-`0`, not to the expected total, which is the standard first-day gotcha (chapter 42).
+`0`, not to the expected total, which is the standard first-day gotcha (chapter 43).
 
 **portal (customer portal, `portal.mixin`)**: the `/my/...` pages a non-employee
 customer logs into to see their own records, `/my/orders`, `/my/invoices`, and
-whatever a module adds (chapter 37's `/my/service-orders`). `portal.mixin` gives a
+whatever a module adds (chapter 38's `/my/service-orders`). `portal.mixin` gives a
 model `access_token` (a random UUID for share links) and `access_url` (which every
 model using the mixin must override, the default is the literal string `'#'`).
 `CustomerPortal._document_check_access()` is what actually authorizes a request: a
@@ -738,7 +738,7 @@ recordset. Iterate records that came from a single `search()` and touch a relate
 field on each, and the ORM fetches the whole batch in a handful of queries rather
 than one per record. A fresh `search()` called inside a loop starts a new,
 unbatched recordset every time, defeating this entirely, the real mechanism behind
-the N+1 query trap (chapter 53).
+the N+1 query trap (chapter 54).
 
 **price-included tax (`price_include`)**: a tax treated as already inside the price you
 type, so 100.00 at 15% is 86.96 of revenue plus 13.04 of tax rather than 115.00. In Odoo
@@ -825,8 +825,8 @@ templates: a wrapper that calls `web.html_container` once and loops over the
 selected records, and a document template, called once per record, that wraps its
 content in `web.external_layout` for the header and footer and in
 `<div class="page">` so several records print as several pages in one PDF. Binds to
-a model's Print menu the same way chapter 35's server action bound to an Action
-menu, `binding_model_id` plus `binding_type = "report"` (chapter 36). Rendered
+a model's Print menu the same way chapter 36's server action bound to an Action
+menu, `binding_model_id` plus `binding_type = "report"` (chapter 37). Rendered
 through `report.paperformat` (margins, paper size) and `wkhtmltopdf`.
 
 **read_group / formatted_read_group**: the ORM's aggregation call, one `GROUP BY` in
@@ -836,7 +836,7 @@ aggregates their own argument: `(domain, groupby, ["__count", "margin:sum"])`. R
 are keyed by the exact aggregate string you asked for, and each group carries a
 `__domain` reproducing it. **Grouping by a many2many double-counts on purpose**, since a
 record belongs to every group it is a member of, so the groups never sum to the record
-count (chapter 41).
+count (chapter 42).
 
 **rank (`customer_rank` / `supplier_rank`)**: integer counters on `res.partner` that
 rise as a partner appears on sales or purchase documents. Odoo has no customer *type*
@@ -883,7 +883,7 @@ FIFO; quants with a lot come before quants without.
 **reordering rule (`stock.warehouse.orderpoint`)**: a minimum and maximum for one
 product at one location. Creating one is a promise, not an action: it does nothing until
 a scheduled action checks whether forecast has fallen below the minimum (chapter 25,
-chapter 35). Its **Trigger** is Auto (the scheduler orders) or Manual (the line waits in
+chapter 36). Its **Trigger** is Auto (the scheduler orders) or Manual (the line waits in
 the Replenishment report). When the forecast at today plus the lead time plus the
 horizon is below Min, it orders Max minus that forecast, rounded up to its Multiple.
 
@@ -1003,7 +1003,7 @@ sending an email or creating a record). `records` and `model` are the eval-conte
 names for whatever it runs against: `records` is only populated when the action runs
 bound to a selection, so a server action meant to work both from a menu and from a
 cron (which passes no selection) needs a fallback, `records or model.search([])`.
-Also what a cron and an automated action both are underneath (chapter 35).
+Also what a cron and an automated action both are underneath (chapter 36).
 
 **shipping policy (`move_type`)**: on a transfer's Additional Info tab. **As soon as
 possible** (`direct`) makes the transfer Ready when at least one move has stock reserved;
@@ -1021,7 +1021,7 @@ records ("3 Orders", "2 Deliveries"). You'll build one in chapter 17.
 `ir.ui.view` per block, 191 of them shipped by core. Dragging a snippet onto a page
 copies its QWeb arch into that page's own `arch_db` rather than linking to the shared
 template, which is why editing one page's copy never touches another page that
-dragged in the same block (chapter 42).
+dragged in the same block (chapter 43).
 
 **snooze (reordering rule)**: hiding a line of the Replenishment report until a date (1
 day, 1 week, 1 month or a custom date), stored in the rule's `snoozed_until`. The **Not
@@ -1092,7 +1092,7 @@ disagreement is the point: it is how an over-billing supplier gets caught (chapt
 **tracking (`tracking=True`)**: a field attribute that posts a chatter message with
 the old and new value whenever an ORM write changes it, no method required. Fires
 only on a real database write, and only becomes visible after the transaction
-commits, since the message itself is built by a precommit hook (chapter 33).
+commits, since the message itself is built by a precommit hook (chapter 34).
 
 **tracking (product, lots and serials)**: a stock product's *Track Inventory* choice, By
 Quantity, By Lots or By Unique Serial Number (`product.template.tracking`, needs the Lots &
@@ -1112,7 +1112,7 @@ needed; `HttpCase` (itself a `TransactionCase`) additionally starts a real HTTP
 client, so `self.url_open(path)` genuinely round-trips through `@http.route`'s own
 auth and routing, not a mocked call. `@tagged("post_install", "-at_install")` is the
 usual pairing, `-` removes the default `at_install` tag rather than adding a second
-one (chapter 38).
+one (chapter 39).
 
 **transit location**: a location of type *Transit* where goods wait between two
 warehouses (*Inter-warehouse transit*, one per company, switched on by the first resupply
@@ -1135,7 +1135,7 @@ around the object you pass: reading a key during a render subscribes that render
 key, and assigning to the key schedules a re-render. Assigning to a plain instance
 property instead (`this.count = 5` rather than `this.state.count = 5`) updates the value
 and changes nothing on screen, with no error, which is OWL's classic beginner bug
-(chapter 39).
+(chapter 40).
 
 **valued move (`is_valued`)**: whether a `stock.move` changes what the company owns.
 True only when the goods cross the company boundary, since locations with a `usage` of
@@ -1164,7 +1164,7 @@ another warehouse.
 
 **Weblate**: the OCA's translation platform. Contributors translate strings there,
 never by editing a module's `.po` files directly in a PR; edits made straight to
-`.po` get overwritten on the next sync (chapter 45).
+`.po` get overwritten on the next sync (chapter 46).
 
 **WorkContext**: the object OCA's component system hands you from
 `backend.work_on(model_name)`, carrying the model, the collection and anything else the
@@ -1177,7 +1177,7 @@ Wave Grouping).
 
 **widget**: an attribute on a view field picking an alternative renderer for the
 same data (`widget="many2many_tags"` shows chips instead of a table). Chapter 17
-tours the built-ins; chapter 40 builds one. The attribute's value is a lookup into
+tours the built-ins; chapter 41 builds one. The attribute's value is a lookup into
 the `fields` registry, where each name maps to a descriptor object
 (`{ component, supportedTypes, ... }`) pointing at an OWL component. The component
 reads its own value as `props.record.data[props.name]`, which is why one widget can
@@ -1198,7 +1198,7 @@ lifecycle.
 **XML id (external id)**: the stable handle a data record is registered under
 (`librefleet.group_librefleet_user`), used by `ref()` in XML, `env.ref()` in Python,
 and CSV reference columns. Resolves against the database, which is why a missing one
-only fails where the record was never loaded (fresh installs). Chapter 34 goes
+only fails where the record was never loaded (fresh installs). Chapter 35 goes
 deeper.
 
 **ZPL**: Zebra Programming Language, the text format thermal label printers read. Every

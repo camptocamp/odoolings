@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- noupdate: a manager may disable the cron or retune the schedule; an
-         upgrade must not silently re-enable or reset it (chapter 34's rule). -->
+         upgrade must not silently re-enable or reset it (chapter 35's rule). -->
     <data noupdate="1">
 
         <!-- The server action both triggers share. It shows up on its own in

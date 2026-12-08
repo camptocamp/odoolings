@@ -1,0 +1,616 @@
+---
+title: "34. Mail & Chatter"
+description: Give a service order a message thread, followers and scheduled activities, and meet the one commit rule that makes all three work.
+---
+
+**Goal:** wire `mail.thread` and `mail.activity.mixin` into the service order, track its
+important fields, and send a real templated email. · **Time:** ~2 h ·
+**Checkpoint:** `code/checkpoints/ch34`
+
+## Why this matters
+
+Open almost any record in Odoo (a partner, an invoice, a lead) and there is a column of
+messages and log entries down the right side: who changed what, who was notified, what
+still needs doing. That is the **chatter**. It is not a plugin bolted onto a few special
+models. It is two mixins any model can inherit.
+
+By the end of this chapter your service orders have the same audit trail, follower list
+and to-do scheduler as a core Odoo invoice. This is also where `_inherit` shows its fourth
+face. Chapter 31 covered a single string, a new `_name`, and `_inherits` with an `s`, but
+never the form you type most often in real modules: a **list**.
+
+Why this feels like overkill at first, said out loud: on screen the chatter looks like a
+comment box, and a comment box should be one text field. Two mixins, a separate message
+model, a follower table and an activity scheduler is a lot of machinery for somewhere to
+type notes.
+
+Here is the picture that fixes it. **Odoo keeps one shared drawer for every message in the
+system.** Your model does not store its conversation. Every message in the database lives
+in one table, each carrying a label saying which record it belongs to.
+
+So inheriting the mixin does not give your record a notes field. It makes your record
+*addressable*, so messages, followers and to-dos can point at it. That is why the
+machinery exists, and why the next section can promise none of it touches your table.
+
+## Concepts
+
+The panel you are about to add is really three separate things sharing one column of the
+form. Keep them apart from the start:
+
+| The piece | What it answers | Lives in |
+|---|---|---|
+| the **thread** | what happened to this record | `mail.message` |
+| the **followers** | who gets told about it | `mail.followers` |
+| the **activities** | what still needs doing, and by whom | `mail.activity` |
+
+Two mixins supply them. `mail.thread` gives you the first two, `mail.activity.mixin` the
+third. Everything below is those three ideas, plus one rule about *when* a tracked change
+actually becomes a message. That last one is the part that costs people an evening.
+
+### `_inherit` as a list: mixing in, not extending
+
+```python
+_inherit = ["mail.thread", "mail.activity.mixin"]
+```
+
+This is still classic extension (chapter 31), just aimed at more than one target at once,
+with `_name` still present. Read it as: "this model *is* `librefleet.service.order`, and it
+also picks up everything `mail.thread` and `mail.activity.mixin` contribute."
+
+Both of those are an `AbstractModel`: a model with no table of its own, existing purely to
+be mixed into others this way. It is exactly the alternative chapter 31 pointed you at when
+prototype inheritance felt like the wrong tool.
+
+<Mermaid
+  chart={`flowchart LR
+    A["librefleet.service.order"] -- "_inherit = [...]" --> B["mail.thread<br/>(AbstractModel)"]
+    A -- "_inherit = [...]" --> C["mail.activity.mixin<br/>(AbstractModel)"]
+    B --> D["message_ids, message_follower_ids<br/>message_post(), message_subscribe()"]
+    C --> E["activity_ids, activity_state<br/>activity_schedule()"]`}
+/>
+
+Neither mixin adds a single column to `librefleet_service_order`. You can prove that
+yourself once the module is upgraded:
+
+```console
+$ docker compose exec db psql -U odoo -d tutorial -c "\d librefleet_service_order"
+```
+
+Same fourteen columns as chapter 32 left it, nothing new. The thread lives in
+`mail_message`, keyed back to your record by a generic `(model, res_id)` pair, the same
+polymorphic pattern that lets one `mail.message` table serve every model in Odoo:
+
+```console
+$ docker compose exec db psql -U odoo -d tutorial -c "\d mail_message" | grep -E "model |res_id"
+```
+
+```text
+ model               | character varying |
+ res_id              | integer           |
+```
+
+There is the shared drawer, literally. `model` holds the name of your model, `res_id` holds
+the id of the one record, so a single table carries the conversation for every model in
+Odoo at once. Nothing about `mail_message` knows or cares that service orders exist.
+
+Followers (`mail.followers`) and activities (`mail.activity`) work the same way. The mixin
+gives your model the *fields and methods* to read and write that shared storage. It never
+touches your table.
+
+### `tracking=True`: the field decides, the framework writes the message
+
+Add `tracking=True` to a field and every value change posts itself to the chatter, before
+and after, with no code beyond the one keyword:
+
+```python
+stage = fields.Selection([...], default="draft", required=True, tracking=True)
+```
+
+Track the fields that answer "what happened to this record and when", not everything.
+`notes` changing constantly would bury the two changes that actually matter under noise
+nobody reads.
+
+### The chatter widget: one tag, three panels
+
+```xml
+<chatter/>
+```
+
+That is the entire Odoo 19 syntax. It renders the message thread, the follower list, and
+the activity scheduler, wired to whichever mixins the model inherited. Put it as the last
+child of `<form>`, after `</sheet>`, the same place every core form puts it.
+
+<Callout type="info" title="On Odoo 18 this differs">
+  18 spells this out as three separate elements inside a `<div class="oe_chatter">`:
+  `<field name="message_follower_ids"/>`, `<field name="activity_ids"/>`, and
+  `<field name="message_ids"/>`. The single `<chatter/>` tag is new in 19. If you ever
+  read an older module's form view, that expanded form is what you are looking at.
+</Callout>
+
+### The rule that will cost you an evening if you don't know it: tracking needs a commit
+
+Here is the fact this chapter is really about, found by testing, not by reading a
+changelog. Write a tracked field in the shell and check `message_ids` right away:
+
+```console
+>>> o = env["librefleet.service.order"].search([], limit=1)
+>>> o.write({"stage": "confirmed"})
+>>> len(o.message_ids)
+0
+```
+
+Nothing. Not a bug, and not something `env.flush_all()` fixes either. Flushing writes your
+pending changes to the database, but tracking messages are built by a **precommit** hook,
+which only runs when the transaction actually commits:
+
+```console
+>>> env.cr.commit()
+>>> o.invalidate_recordset()
+>>> len(o.message_ids)
+1
+>>> m = o.message_ids[0]
+>>> m.subtype_id.name
+'Note'
+>>> tv = m.tracking_value_ids[0]
+>>> tv.field_id.name, tv.old_value_char, tv.new_value_char
+('stage', 'Draft', 'Confirmed')
+```
+
+That message did not exist a moment ago. The commit is what materialised it, complete with
+the exact before and after values.
+
+This is exactly why this chapter's odoolings check tests over XML-RPC rather than a bare
+recordset write. Every RPC call is its own transaction, so by the time the call returns
+the commit already happened and the message is really there. In the shell you control the
+transaction yourself, so you have to ask for it.
+
+## Hands-on
+
+<Steps>
+
+<Step>
+### Declare mail as a dependency
+
+Do this first, before touching any Python, because it is the step that makes the rest
+legal.
+
+`mail.thread` is defined in Odoo's `mail` module. Chapter 32's first obligation was that
+**your module may only extend models from modules it declares in `depends`**, so `mail`
+has to be in yours. Open `addons/librefleet/__manifest__.py` and add it:
+
+```python title="addons/librefleet/__manifest__.py"
+    "depends": ["base", "product", "mail"],
+```
+
+You may be wondering why this is needed when the chapter works without it, and the answer
+is the interesting part. `mail` is already installed on your database: `product` depends on
+`["base", "mail", "uom"]`, which is why chapter 32's upgrade log showed `product` dragging
+`uom` and `mail` in behind it. So the code below would run either way, today.
+
+Relying on that is a bug waiting for someone else's refactor. You would be depending on
+`mail` through a module that never promised to provide it. If `product` ever drops `mail`,
+your module breaks for a reason that has nothing to do with your code, and the error will
+point somewhere else entirely. Declare what you use.
+
+</Step>
+
+<Step>
+### Inherit the mixins
+
+Now the model. In `addons/librefleet/models/service_order.py`, add one line to the class
+header, the `_inherit` line. Leave `_name`, `_description`, `_rec_name` and `_order`
+exactly as they are, and leave every field below untouched:
+
+```python title="addons/librefleet/models/service_order.py"
+class ServiceOrder(models.Model):
+    _name = "librefleet.service.order"
+    _inherit = ["mail.thread", "mail.activity.mixin"]      # <- the new line
+    _description = "Service Order"
+    _rec_name = "reference"
+    _order = "scheduled_start desc, id desc"
+```
+
+Keeping `_name` alongside `_inherit` is what makes this classic extension rather than
+prototype inheritance: the model is still `librefleet.service.order`, now with two mixins
+folded into it. Chapter 31's table is the reference if that distinction has gone fuzzy.
+
+</Step>
+
+<Step>
+### Track the two fields worth an audit trail
+
+These are **edits to fields you already have**, not new ones. Both live in the same file
+you just changed, a few lines below the class header. Find each one and add
+`tracking=True` to it.
+
+`customer_id` currently ends after `string="Customer"`:
+
+```python title="addons/librefleet/models/service_order.py"
+    customer_id = fields.Many2one(
+        related="vehicle_id.owner_id", store=True, string="Customer",
+        tracking=True)
+```
+
+`stage` currently ends after `required=True`:
+
+```python title="addons/librefleet/models/service_order.py"
+    stage = fields.Selection(
+        [
+            ("draft", "Draft"),
+            ("confirmed", "Confirmed"),
+            ("in_progress", "In Progress"),
+            ("done", "Done"),
+            ("cancelled", "Cancelled"),
+        ],
+        default="draft", required=True, tracking=True)
+```
+
+Two fields, one keyword each. Everything else in the file stays as it was.
+
+</Step>
+
+<Step>
+### Add the chatter to the form
+
+Inheriting the mixins creates the fields, and nothing appears on screen until the form
+asks for them. That is one tag.
+
+Open `addons/librefleet/views/service_order_views.xml` and find the service order's
+`<form>`. It currently ends like this, with `</sheet>` immediately followed by `</form>`:
+
+```xml
+                </sheet>
+            </form>
+```
+
+Put `<chatter/>` **between** them: after the sheet closes, still inside the form.
+
+```xml
+                </sheet>
+                <chatter/>
+            </form>
+```
+
+Placement matters, and getting it wrong is the usual first mistake. Inside `<sheet>` the
+panel renders in the middle of your fields; outside `<form>` it is not part of the view at
+all. Every core Odoo form puts it exactly here, as the last child of `<form>`.
+
+That single tag renders all three pieces from the Concepts table: the message thread, the
+follower list and the activity scheduler.
+
+Bump the manifest to `19.0.1.18.0` and upgrade.
+
+<UiOrShell>
+<Tab>
+
+**Apps → LibreFleet ⋮ → Upgrade**, then open **Fleet → Service Orders → SO/2026/0002**. The
+right half of the form is new:
+
+![Service order SO/2026/0002 with the new chatter panel on the right, highlighted: Send message, Log note and Activity buttons, a follower counter at 0, and The conversation is empty](/screens/ch34-empty-chatter.jpg)
+
+</Tab>
+<Tab>
+
+```console
+$ docker compose exec odoo odoo -c /etc/odoo/odoo.conf -d tutorial -u librefleet --stop-after-init
+...
+INFO tutorial odoo.modules.loading: Loading module librefleet (27/30)
+INFO tutorial odoo.modules.loading: Module librefleet loaded in 0.29s, 522 queries (+522 other)
+INFO tutorial odoo.modules.loading: 30 modules loaded in 0.57s, 522 queries (+522 extra)
+```
+
+</Tab>
+</UiOrShell>
+
+No new module got pulled in this time (the shell tab's log shows 30 modules, as before),
+unlike chapter 32's `product`. That is expected:
+`mail` was already on the database, dragged in by `product`, so naming it in `depends`
+changed what your module *promises* rather than what gets installed.
+
+That is worth sitting with for a second, because it is why the mistake is so easy to make.
+Declaring a dependency you were already getting by accident produces **no visible
+difference at all**: same log, same modules, same behaviour. The payoff is entirely in the
+future, on the day somebody changes `product`.
+
+</Step>
+
+<Step>
+### Post, subscribe, schedule
+
+The same order, SO/2026/0002, for all of it: it is Beat Muster's, for BE 30 447.
+
+<UiOrShell>
+<Tab>
+
+**Track a change.** Click **Confirmed** in the status bar. The form saves, and the chatter
+writes its first entry by itself:
+
+![The chatter after clicking Confirmed: one message by Administrator, Draft arrow Confirmed (Stage), highlighted](/screens/ch34-tracked-stage.jpg)
+
+That is `tracking=True` on `stage` at work. You wrote no code to post it.
+
+**Post a note.** Click **Log note**, type `Customer called: OK to keep the vehicle
+overnight.` and click **Log**. A note is internal: it notifies nobody outside the company.
+
+**Subscribe.** Open the follower counter (the person icon, top right of the chatter) and
+click **Follow**, then open it again and pick **Add Followers**. One snag first: Odoo
+refuses to add followers while *you* have no email address, even with notifications off,
+and a database built without demo data gives the administrator none. The error says
+`Unable to post message, please configure the sender's email address.` So set one: your
+avatar (top right) → **My Preferences**, any address will do, then **Update Preferences**.
+
+![Change My Preferences for Administrator, with the Email field highlighted and filled with admin@example.com](/screens/ch34-my-preferences-email.jpg)
+
+Back in **Add Followers**, pick Beat Muster. If Beat has no email either, Odoo asks for one
+in a small popup; fill it in and click **Set Email**. Leave **Notify Recipients** off, the
+UI's equivalent of `message_subscribe`, then **Add Followers**.
+
+![The Add followers to this document dialog with Beat Muster in Followers and Notify Recipients off, highlighted](/screens/ch34-add-followers.jpg)
+
+**Schedule.** Click **Activity**, pick **Call** and type the summary `Call about pickup
+time`. Call pre-fills a due date two days out; keep it.
+
+![The Schedule Activity dialog: Call highlighted, then Summary Call about pickup time and Due Date Oct 10, highlighted, assigned to Administrator](/screens/ch34-schedule-call.jpg)
+
+Save, and the chatter shows all three:
+
+![The service order's chatter, highlighted: the follower counter at 2, a planned activity Due in 2 days Call about pickup time, the note Customer called: OK to keep the vehicle overnight, and the tracked Draft to Confirmed stage change](/screens/ch34-chatter-three-pieces.jpg)
+
+</Tab>
+<Tab>
+
+```console
+$ docker compose exec odoo odoo shell -c /etc/odoo/odoo.conf -d tutorial --no-http
+```
+
+```python
+>>> o = env["librefleet.service.order"].search([], limit=1)
+>>> o.message_post(body="Customer called: OK to keep the vehicle overnight.")
+>>> env.cr.commit()
+>>> o.message_ids[0].body
+Markup('<p>Customer called: OK to keep the vehicle overnight.</p>')
+>>> o.message_subscribe(partner_ids=o.customer_id.ids)
+>>> env.cr.commit()
+>>> o.message_follower_ids.mapped("partner_id.name")
+['Administrator', 'Beat Muster']
+>>> o.activity_schedule("mail.mail_activity_data_call",
+...     summary="Call about pickup time", user_id=env.uid)
+>>> env.cr.commit()
+>>> o.activity_state, o.activity_ids[0].activity_type_id.name
+('today', 'Call')
+```
+
+</Tab>
+</UiOrShell>
+
+`message_post` is the manual, no-tracking way to add a note: **Log note** in code. `message_subscribe` adds a
+follower without posting anything; every follower gets notified the next time a message
+is logged. `activity_schedule` needs an activity type's XML id (`mail_activity_data_call`
+is core's built-in "Call" type) and gives you `activity_state` back for free, one of
+`overdue`, `today`, or `planned`, computed from the earliest deadline across all of a
+record's activities. Without a `date_deadline`, `activity_schedule` makes the call due
+today, while the dialog applies the type's default delay. That is why the shell says
+`today` and the browser says "Due in 2 days" for what is otherwise the same call.
+
+That is the three pieces from the top of the chapter, now real on your own model: a thread
+carrying two messages, a follower list naming who hears about them, and one activity
+waiting to be done. Your table still has the same fourteen columns it had before you
+started. Everything you just created is sitting in the shared drawer with your record's
+name on the label.
+
+</Step>
+
+<Step>
+### A template that writes itself, correctly, per customer
+
+Create `data/mail_template.xml`:
+
+```xml title="addons/librefleet/data/mail_template.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- noupdate="1": a template is master data a manager is expected to edit in
+         the UI, so an upgrade must not overwrite their wording. -->
+    <data noupdate="1">
+
+        <record id="mail_template_service_done" model="mail.template">
+            <field name="name">Service Order: ready for collection</field>
+            <field name="model_id" ref="librefleet.model_librefleet_service_order"/>
+            <field name="subject">Your vehicle is ready ({{ object.reference }})</field>
+            <field name="email_from">{{ user.email_formatted }}</field>
+            <field name="partner_to">{{ object.customer_id.id }}</field>
+            <field name="body_html" type="html">
+                <div>
+                    <p>Hello <t t-out="object.customer_id.name or ''">Customer</t>,</p>
+                    <p>
+                        The work on <t t-out="object.vehicle_id.license_plate or ''">plate</t>
+                        is finished and the vehicle is ready for collection.
+                    </p>
+                    <p>
+                        Reference: <t t-out="object.reference or ''">SO/0000</t><br/>
+                        Parts: <t t-out="object.parts_total or 0">0.00</t><br/>
+                        Labour: <t t-out="object.labor_total or 0">0.00</t>
+                    </p>
+                    <p>Thank you for choosing LibreFleet.</p>
+                </div>
+            </field>
+            <field name="auto_delete" eval="False"/>
+        </record>
+
+    </data>
+</odoo>
+```
+
+`{{ }}` is [QWeb inline expressions](https://www.odoo.com/documentation/19.0/developer/reference/backend/mixins.html#reference-mixins-mail-chatter):
+`object` is always the record the template renders against, so `{{ object.reference }}`
+in the subject and `{{ object.customer_id.id }}` in `partner_to` mean this one template
+produces a different subject and a different recipient for every single order, with no
+Python at all.
+
+Note the `<data noupdate="1">` around the record, the same tag ch14 used for the sequence.
+A template is master data a manager is expected to edit in the UI, so an upgrade must
+never overwrite their wording. Leave it off and every upgrade silently reverts their
+edits.
+
+Now register it in the manifest, above the view files:
+
+```python
+"data": [
+    "security/librefleet_security.xml",
+    "security/ir.model.access.csv",
+    "data/ir_sequence.xml",
+    "data/mail_template.xml",
+    ...
+```
+
+`auto_delete` set to `False` keeps a copy of every email sent with it, so the order's
+chatter can show what the customer actually received.
+
+Upgrade, then render it against a real order without sending anything.
+
+<UiOrShell>
+<Tab>
+
+With developer mode on, open **Settings → Technical → Email → Templates**. The list opens
+filtered on **Base Templates**; remove that facet and open **Service Order: ready for
+collection**. Click **Preview**:
+
+![Template Preview against SO/2026/0002: Test Record SO/2026/0002, Subject Your vehicle is ready (SO/2026/0002), and Hello Beat Muster, The work on BE 30 447 is finished, all highlighted](/screens/ch34-template-preview.jpg)
+
+Now switch **Test Record** to SO/2026/0001:
+
+![The same preview against SO/2026/0001: Subject Your vehicle is ready (SO/2026/0001) and Hello Anna Keller, The work on ZH 468 202 is finished, highlighted](/screens/ch34-template-preview-0001.jpg)
+
+</Tab>
+<Tab>
+
+```console
+>>> tmpl = env.ref("librefleet.mail_template_service_done")
+>>> tmpl._render_field("subject", o.ids)[o.id]
+'Your vehicle is ready (SO/2026/0002)'
+>>> tmpl._render_field("body_html", o.ids)[o.id]
+Markup('<div>\n                    <p>Hello Beat Muster,</p>\n ... The work on BE 30 447 ...')
+```
+
+</Tab>
+</UiOrShell>
+
+Two different orders render two different subjects. That is the entire point of a
+template: write the wording once, let every send fill in its own facts.
+
+</Step>
+
+</Steps>
+
+## Verify
+
+```console
+$ python3 odoolings.py check ch34
+✔ the order inherits mail.thread and mail.activity.mixin
+✔ stage and customer are tracked
+✔ the order form renders a chatter
+✔ a mail template targets service orders
+✔ a tracked change posts a message with before/after values
+
+ch34 complete! On to the next chapter 🔧
+```
+
+The last check is the interesting one: it changes `stage` over XML-RPC and expects a
+message to already be there by the time the call returns, no explicit commit needed from
+the check itself. Reread the Concepts section on why that is not a contradiction of what
+you saw in the shell.
+
+## Gotchas
+
+- **A tracked write posts nothing until the transaction commits.** In the shell that means
+  you, explicitly, with `env.cr.commit()`. Over RPC, a form save, or any normal request,
+  it already happened by the time you can look. This is the single most likely thing to
+  make you think tracking is broken when it is not.
+- **`tracking=True` on every field is worse than on none.** A chatter that logs
+  `notes` changing every time someone fixes a typo trains everyone to stop reading it,
+  right before the stage change that actually mattered scrolls past unnoticed.
+- **`message_post` and a tracked write look similar and are not.** `message_post` is a
+  manual note with no before/after values and nothing enforcing you wrote something true.
+  Tracking is automatic, sourced from the ORM's own diff, and cannot be forgotten to call.
+- **The message body wants HTML, not plain text.** `message_post(body="...")` works with
+  a plain string because Odoo wraps it in `<p>`, but anything containing `<`, `>` or `&`
+  from user input should be escaped first, or a stray angle bracket in a customer's note
+  corrupts the rendered thread.
+- **`activity_schedule` needs a real activity type's XML id.** Guessing a name that looks
+  right (`"call"`, `"mail.activity_call"`) fails with `ValueError: External ID not found`.
+  Confirm one from the `res.groups`-style search you already know:
+  `env.ref("mail.mail_activity_data_call")`.
+
+## Quick check
+
+<Quiz
+  questions={[
+    {
+      q: 'You write o.write({"stage": "done"}) in the shell and immediately check len(o.message_ids). It reads 0. What is the most likely explanation?',
+      options: [
+        'tracking=True was left off the stage field, so nothing was ever going to be logged',
+        'the message is waiting on a commit that has not happened yet',
+        'mail.thread silently failed to load, so the mixin never took effect at all',
+      ],
+      answer: 1,
+      why: 'Tracking messages are built by a precommit hook, so they do not exist until the transaction actually commits, which in the shell means you, explicitly, with env.cr.commit(). Verified directly: the same write shows 0 messages before commit and 1 immediately after, with the correct before/after values attached. The other two options would produce a permanent absence that no commit fixes, which is not what happens here.',
+    },
+    {
+      q: 'Why does _inherit = ["mail.thread", "mail.activity.mixin"] still count as classic extension rather than something new?',
+      options: [
+        'it does not: a list of targets makes this a distinct, fourth inheritance mechanism',
+        '_name stays present, so nothing here differs from a single-string _inherit except the count',
+        'mail.thread and mail.activity.mixin are core models being extended, exactly like the res.partner work in chapter 32',
+      ],
+      answer: 1,
+      why: 'Chapter 31\'s rule was "_inherit with no new _name extends in place", and that is unchanged: a list is just more than one target for the same mechanism. Option 2 sounds like chapter 32 but is not that case: mail.thread and mail.activity.mixin are AbstractModel, models with no table of their own, so nothing pre-existing is being extended the way res.partner was.',
+    },
+    {
+      q: 'What does mail.thread add to the librefleet_service_order Postgres table?',
+      options: [
+        'a single JSON column that serializes the whole message thread inline',
+        'nothing at all: not one new column',
+        'a message_ids column, on the theory that it has to live somewhere',
+      ],
+      answer: 1,
+      why: 'Checked directly with \\d librefleet_service_order before and after: same fourteen columns. The thread lives in mail_message instead, a separate table with generic model and res_id columns that every model with a chatter shares, which is exactly why adding a chatter never touches your own schema.',
+    },
+    {
+      q: 'A manager wants every field on the service order tracked, "just in case". What is wrong with that instinct?',
+      options: [
+        'tracking has a real performance cost per field, so Odoo caps it at five tracked fields per model',
+        'it fills the chatter with low-value noise until nobody reads it, burying the changes that actually mattered',
+        'nothing is wrong with it; tracking every field is the recommended default for audit purposes',
+      ],
+      answer: 1,
+      why: 'There is no hard limit (option 0 is invented), but tracking is a judgment call, not a safety setting. A stage change or a reassigned customer earns a place in the audit trail; a notes field edited on every pass through a record does not, and drowning the important entries defeats the entire point of having a chatter.',
+    },
+  ]}
+/>
+
+## Exercises
+
+1. ⭐ Add `tracking=True` to `technician_ids` and confirm from the shell that reassigning
+   technicians posts a message (remember the commit). Then explain why a Many2many field's
+   tracking message looks different from a Selection field's, once you have seen both.
+2. ⭐⭐ Write a second `mail.template` for a cancelled order, addressed to the customer,
+   apologising and naming the reference. Send it for real to a partner with a valid email
+   using `template.send_mail(order_id, force_send=True)` and confirm a `mail.mail` record
+   was created (chapter 38 covers actually receiving mail; for now, reading the outgoing
+   record is proof enough).
+3. ⭐⭐ A technician should be automatically subscribed as a follower the moment they are
+   added to `technician_ids`. Override `create` and `write` to call `message_subscribe`
+   for any technician not already following, and prove it with a shell session that adds a
+   technician and checks `message_follower_ids` afterward.
+4. ⭐⭐⭐ Break-it lab: remove `tracking=True` from `stage`, keep everything else, and
+   write an odoolings-style check (shell is fine) that would have caught the regression
+   without knowing in advance which field lost tracking. Hint: compare `_track_get_fields()`
+   before and after against a list you keep somewhere durable.
+
+## Further reading
+
+- [Mixins reference (19.0)](https://www.odoo.com/documentation/19.0/developer/reference/backend/mixins.html#reference-mixins-mail-chatter):
+  the authoritative field and method list for `mail.thread` and `mail.activity.mixin`.
+- [Email communication (19.0)](https://www.odoo.com/documentation/19.0/applications/general/email_communication.html):
+  how templates, outgoing mail servers and the mailbox actually connect in a live deployment.
+- [`res.partner` in core](https://github.com/odoo/odoo/blob/19.0/addons/mail/models/res_partner.py):
+  see `mail.thread` consumed by a model you already know well.

@@ -8,7 +8,7 @@ DAYS_BETWEEN_SERVICES = 180
 
 class Vehicle(models.Model):
     _name = "librefleet.vehicle"
-    # ch35: both of mail's mixins. activity.mixin alone looks tempting (vehicles
+    # ch36: both of mail's mixins. activity.mixin alone looks tempting (vehicles
     # only need reminder activities, no discussion), but action_feedback() logs
     # its completion note through message_post_with_source(), which lives on
     # mail.thread, so marking a reminder done throws AttributeError without it.
@@ -58,7 +58,7 @@ class Vehicle(models.Model):
                     % vehicle.year)
 
     def action_send_maintenance_reminders(self):
-        # ch35: the scheduled action and the "Send reminders now" server action
+        # ch36: the scheduled action and the "Send reminders now" server action
         # both call this, so the two triggers (time-based, on-demand) can never
         # drift into two different definitions of "overdue".
         reminded = self.env["librefleet.vehicle"]
@@ -90,7 +90,7 @@ class Vehicle(models.Model):
         return reminded
 
     def _clear_maintenance_reminder(self):
-        # ch35: the automated action's payload. Marks any open reminder done
+        # ch36: the automated action's payload. Marks any open reminder done
         # once a service actually happened, instead of leaving it to rot.
         activity_type = self.env.ref("mail.mail_activity_data_todo")
         for vehicle in self:
