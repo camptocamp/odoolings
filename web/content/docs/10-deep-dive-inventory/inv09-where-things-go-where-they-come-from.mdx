@@ -471,6 +471,108 @@ without one of its own inherits. **Putaway Rules** lists the three rules you mad
 shell, **Commit** is the last line of the previous block.
 </Step>
 
+<Step>
+### Read the code behind putaway and removal
+
+This chapter states two orders of choice: which putaway rule wins, and which removal
+strategy applies. Do not take our word for them. Both are a few lines of code you can read.
+Run these in your workspace, beside `docker-compose.yml`. The first line copies Odoo's
+source only if you do not have it yet:
+
+```console
+$ [ -d odoo-src ] || docker compose cp odoo:/usr/lib/python3/dist-packages/odoo ./odoo-src
+```
+
+Putaway first. `_get_putaway_strategy` filters the rules, then sorts them:
+
+```console
+$ sed -n '/putaway_rules = self.putaway_rule_ids.filtered/,/reverse=True)/p' odoo-src/addons/stock/models/stock_location.py
+```
+
+```text
+        putaway_rules = self.putaway_rule_ids.filtered(lambda rule:
+                                                       (not rule.product_id or rule.product_id in products) and
+                                                       (not rule.category_id or rule.category_id in categs) and
+                                                       (not rule.package_type_ids or package_type in rule.package_type_ids))
+
+        putaway_rules = putaway_rules.sorted(lambda rule: (bool(rule.package_type_ids),
+                                                           bool(rule.product_id),
+                                                           bool(rule.category_id == categs[:1]),  # same categ, not a parent
+                                                           bool(rule.category_id)),
+                                             reverse=True)
+```
+
+The `filtered` call keeps a rule when each of its three filters is empty or matches. That
+is why an empty field means "everything". It starts from `self.putaway_rule_ids`, the rules
+of the one location the goods arrive in, which is why the chapter says parents do not count.
+
+The sort is the order from the chapter, as four yes-or-no tests. With `reverse=True`, a yes
+comes first. A rule with package types beats one without. Then a rule with a product. Then
+a rule on the product's own category (`categs[:1]`, "same categ, not a parent"). Then a
+rule on any category. The first rule left after the sort is tried first.
+
+Now removal. `_get_removal_strategy` picks the strategy:
+
+```console
+$ sed -n '/    def _get_removal_strategy(/,/        return .fifo./p' odoo-src/addons/stock/models/stock_quant.py
+```
+
+```text
+    def _get_removal_strategy(self, product_id, location_id):
+        product_id = product_id.sudo()
+        location_id = location_id.sudo()
+        if product_id.categ_id.removal_strategy_id:
+            return product_id.categ_id.removal_strategy_id.with_context(lang=None).method
+        loc = location_id
+        while loc:
+            if loc.removal_strategy_id:
+                return loc.removal_strategy_id.with_context(lang=None).method
+            loc = loc.location_id
+        return 'fifo'
+```
+
+The product's category first. Then the location itself, and then each parent in turn
+(`loc = loc.location_id`). If nobody names one, `'fifo'`. Then `_get_removal_strategy_order`
+turns the name into a sort order:
+
+```console
+$ sed -n '/    def _get_removal_strategy_order/,/not implemented/p' odoo-src/addons/stock/models/stock_quant.py
+```
+
+```text
+    def _get_removal_strategy_order(self, removal_strategy):
+        if removal_strategy in ['fifo', 'least_packages']:
+            return 'in_date ASC, id'
+        elif removal_strategy == 'lifo':
+            return 'in_date DESC, id DESC'
+        elif removal_strategy == 'closest':
+            return False
+        raise UserError(_('Removal strategy %s not implemented.', removal_strategy))
+```
+
+FIFO and Least Packages sort by arrival date, oldest first. LIFO sorts the same way,
+reversed. **Closest Location** returns no order at all, because it is sorted in Python
+afterwards. The error at the bottom is what you get for a strategy that nobody wrote: the
+FEFO code from the traceability chapter adds its own `'fefo'` to this list. The last
+lines of `_gather` finish the job:
+
+```console
+$ grep -n 'removal_strategy == "closest"' -A3 odoo-src/addons/stock/models/stock_quant.py
+```
+
+```text
+789:        if removal_strategy == "closest":
+790-            res = res.sorted(lambda q: (q.location_id.complete_name, -q.id))
+791-        return res.sorted(lambda q: not q.lot_id)
+792-
+```
+
+Closest Location sorts by the location's full name, newest quant first on a tie. And
+whatever the strategy, the final line `sorted(lambda q: not q.lot_id)` puts quants **with a
+lot** before quants without. That is the sentence at the end of the chapter's table.
+
+</Step>
+
 </Steps>
 
 ## Verify
@@ -596,6 +698,9 @@ The Fluids Rack is empty again: LIFO sold its 6 bottles.
 4. ⭐⭐⭐ Break-it lab. Give Brake Pad Set a **Weight** of 1.5 kg, receive 2 pads, and see
    where Storage sends them. Then give Parts Shelf a **Max Weight** of 100 kg and receive
    2 more. Explain both results, then set the weight back to 0.
+5. ⭐⭐ A product category forces LIFO and the location it sits in says FIFO. Which one
+   wins, and which line of `_get_removal_strategy` says so? Remove the category's
+   strategy: does Odoo ask the product's own location or its parent first?
 
 ## Further reading
 

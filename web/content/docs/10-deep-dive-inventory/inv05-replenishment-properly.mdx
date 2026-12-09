@@ -753,6 +753,110 @@ Purchase** is added to every Buy lead time. **Security Lead Time for Sales**, on
 ticked, asks how many days earlier to plan deliveries.
 </Step>
 
+<Step>
+### Read the code behind To Order
+
+You worked out why Odoo ordered 37, then 42. The same four steps are in the code, in one
+method. Run these in your workspace, beside `docker-compose.yml`. The first line copies
+Odoo's source only if you do not have it yet:
+
+```console
+$ [ -d odoo-src ] || docker compose cp odoo:/usr/lib/python3/dist-packages/odoo ./odoo-src
+```
+
+The number in the **To Order** column comes from `_get_qty_to_order`:
+
+```console
+$ sed -n '/def _get_qty_to_order/,/return qty_to_order/p' odoo-src/addons/stock/models/stock_orderpoint.py
+```
+
+```text
+    def _get_qty_to_order(self, qty_in_progress_by_orderpoint=None):
+        self.ensure_one()
+        qty_to_order = 0.0
+        qty_in_progress_by_orderpoint = qty_in_progress_by_orderpoint or {}
+        qty_in_progress = qty_in_progress_by_orderpoint.get(self.id)
+        if qty_in_progress is None:
+            qty_in_progress = self._quantity_in_progress()[self.id]
+        rounding = self.product_uom.rounding
+        # The check is on purpose. We only want to consider the horizon days if the forecast is negative and
+        # there is already something to resupply base on lead times.
+        if float_compare(self.qty_forecast, self.product_min_qty, precision_rounding=rounding) < 0:
+            product_context = self._get_product_context()
+            qty_forecast_with_visibility = self.product_id.with_context(product_context).read(['virtual_available'])[0]['virtual_available'] + qty_in_progress
+            qty_to_order = max(self.product_min_qty, self.product_max_qty) - qty_forecast_with_visibility
+            qty_to_order = self._get_multiple_rounded_qty(qty_to_order)
+        return qty_to_order
+```
+
+Read it from the middle. The `if` is step 3 of the chapter: when the forecast is **not
+below Min**, `qty_to_order` stays 0. The line under it is step 4: Max minus the forecast.
+`max(self.product_min_qty, self.product_max_qty)` is the bracket in the chapter, "if Max is
+smaller than Min, Min is used as Max". The last line rounds the result to a multiple.
+
+Steps 1 and 2 hide in `product_context`. It is the date the forecast is read for:
+
+```console
+$ sed -n '/    def _get_product_context/,/        }/p' odoo-src/addons/stock/models/stock_orderpoint.py
+```
+
+```text
+    def _get_product_context(self):
+        """Used to call `virtual_available` when running an orderpoint."""
+        self.ensure_one()
+        return {
+            'location': self.location_id.id,
+            'to_date': datetime.combine(self.lead_horizon_date, time.max)
+        }
+```
+
+`to_date` is `lead_horizon_date`: today, plus the lead time, plus the horizon. The forecast
+is the product's `virtual_available` at that date, with the quantity of orders already
+started added in (`qty_in_progress`), so an order you started counts as coming in.
+
+The rounding is a small method of its own:
+
+```console
+$ sed -n '/def _get_multiple_rounded_qty/,/return qty_to_order/p' odoo-src/addons/stock/models/stock_orderpoint.py
+```
+
+```text
+    def _get_multiple_rounded_qty(self, qty_to_order):
+        replenishment_multiple = self.replenishment_uom_id or self._get_replenishment_multiple_alternative(qty_to_order)
+        if replenishment_multiple:
+            # Replace the UP by DOWN if we don't want to order more quantity than product_max_qty
+            qty_to_order = self.product_id.uom_id._compute_quantity(qty_to_order, replenishment_multiple)
+            qty_to_order = fields.Float.round(qty_to_order, precision_digits=0, rounding_method="UP")
+            qty_to_order = replenishment_multiple._compute_quantity(qty_to_order, self.product_id.uom_id)
+        return qty_to_order
+```
+
+It converts the quantity into the multiple's unit, rounds **up** to a whole number of
+them, and converts back. Check it on the oil's reordering rule, in a shell on your
+`warehouse` database:
+
+```console
+$ docker compose exec odoo odoo shell -c /etc/odoo/odoo.conf -d warehouse --no-http
+```
+
+```python
+>>> oil = env["product.product"].search([("name", "=", "Engine Oil 5W-30 1L")])
+>>> op = env["stock.warehouse.orderpoint"].search([("product_id", "=", oil.id), ("location_id.complete_name", "=", "LFD/Stock")])
+>>> op.replenishment_uom_id.name
+'Pack of 6'
+>>> op._get_multiple_rounded_qty(37)
+42.0
+>>> op._get_multiple_rounded_qty(36)
+36.0
+>>> op._get_multiple_rounded_qty(43)
+48.0
+```
+
+37 gives 42, the number from the chapter. 36 stays 36, because six packs fit exactly. 43
+gives 48. It never rounds down, so Odoo can order more than Max.
+
+</Step>
+
 </Steps>
 
 ## Verify
@@ -906,6 +1010,8 @@ it; rename it if that confuses your users.
    **Auto** rule (Min `2`, Max `4`) and run the scheduler. Find what Odoo did instead of
    an order, who it was assigned to, and the exact message. Then add a vendor, run the
    scheduler again, and say what happens to the activity.
+5. ⭐⭐ Find where `lead_horizon_date` is computed. Which two numbers does it add to today,
+   and which setting or rule field does each one come from?
 
 ## Further reading
 

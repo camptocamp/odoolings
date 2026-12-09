@@ -488,6 +488,105 @@ True
 </UiOrShell>
 </Step>
 
+<Step>
+### Read the code behind Apply
+
+Counting changes a quant, and Apply makes the stock match. The chapter says Apply "writes
+one move per counted quant". Here is the method that does it. Run these in your workspace,
+beside `docker-compose.yml`. The first line copies Odoo's source only if you do not have it
+yet:
+
+```console
+$ [ -d odoo-src ] || docker compose cp odoo:/usr/lib/python3/dist-packages/odoo ./odoo-src
+```
+
+The method is `_apply_inventory`. Its core, after it has found the Inventory adjustment location:
+
+```console
+$ sed -n '/# Create and validate a move so that/,/self.action_clear_inventory_quantity()/p' odoo-src/addons/stock/models/stock_quant.py
+```
+
+```text
+            # Create and validate a move so that the quant matches its `inventory_quantity`.
+            if quant.product_uom_id.compare(quant.inventory_diff_quantity, 0) > 0:
+                move_vals.append(
+                    quant._get_inventory_move_values(quant.inventory_diff_quantity,
+                                                     inventory_location,
+                                                     quant.location_id, package_dest_id=quant.package_id))
+            else:
+                move_vals.append(
+                    quant._get_inventory_move_values(-quant.inventory_diff_quantity,
+                                                     quant.location_id,
+                                                     inventory_location,
+                                                     package_id=quant.package_id))
+        moves = self.env['stock.move'].with_context(inventory_mode=False).create(move_vals)
+        moves.with_context(ignore_dest_packages=True)._action_done()
+        if date:
+            moves.date = date
+        moves._trigger_assign()
+        self.location_id.sudo().write({'last_inventory_date': fields.Date.today()})
+        date_by_location = {loc: loc._get_next_inventory_date() for loc in self.mapped('location_id')}
+        for quant in self:
+            quant.inventory_date = date_by_location[quant.location_id]
+        self.action_clear_inventory_quantity()
+```
+
+Read it as the chapter's table. For each counted quant, Odoo prepares one move. If the
+difference is positive, the stock was higher than Odoo thought, and the move comes **from**
+the Inventory adjustment location **to** the shelf. If it is negative, the move goes from the
+shelf to Inventory adjustment. All the moves are created together, then done at once with
+`_action_done()`.
+
+Three more lines are worth knowing. `moves.date = date` is the **Counting Date** from the
+Apply window. `moves._trigger_assign()` wakes up the moves that were waiting for this stock.
+And `last_inventory_date` and `inventory_date` are how the **Scheduled** date of the next
+count is refreshed. The last line clears the count fields, which is why a counted row
+returns to normal after Apply.
+
+What the move looks like is set in `_get_inventory_move_values`:
+
+```console
+$ sed -n '/    def _get_inventory_move_values/,/    def _set_view_context/p' odoo-src/addons/stock/models/stock_quant.py | grep -E "'is_inventory'|'picked'|'state'"
+```
+
+```text
+            'state': 'confirmed',
+            'is_inventory': True,
+            'picked': True,
+```
+
+The move is already `picked` and marked `is_inventory`, so it needs no reservation and
+shows up in the history as an adjustment. See it happen in a shell on your `warehouse`
+database. Nothing is saved: the last line rolls it back.
+
+```console
+$ docker compose exec odoo odoo shell -c /etc/odoo/odoo.conf -d warehouse --no-http
+```
+
+```python
+>>> pads = env["product.product"].search([("name", "=", "Brake Pad Set")])
+>>> stock = env["stock.warehouse"].search([("code", "=", "LFD")]).lot_stock_id
+>>> quant = env["stock.quant"].search([("product_id", "=", pads.id), ("location_id", "=", stock.id)], limit=1)
+>>> before = quant.quantity
+>>> quant = quant.with_context(inventory_mode=True)
+>>> quant.inventory_quantity = before - 2
+>>> quant.inventory_diff_quantity
+-2.0
+>>> quant.action_apply_inventory()
+>>> move = env["stock.move"].search([("is_inventory", "=", True), ("product_id", "=", pads.id)], order="id desc", limit=1)
+>>> (move.location_id.complete_name, move.location_dest_id.complete_name, move.product_uom_qty, move.state, move.picked)
+('LFD/Stock', 'Inventory adjustment', 2.0, 'done', True)
+>>> quant.quantity - before
+-2.0
+>>> env.cr.rollback()
+```
+
+Counting two fewer than on hand gave a Difference of -2, a done move of 2 from `LFD/Stock`
+to `Inventory adjustment`, and a quant that went down by 2. No quantity was ever written on
+the quant by hand.
+
+</Step>
+
 </Steps>
 
 ## Verify
@@ -609,6 +708,10 @@ BF-002: 12, one scrapped, five sold. The oil is back at 13 after the revert.
 4. ⭐⭐⭐ Break-it lab. Count BF-002 at its On Hand, sell 1 bottle and validate the chain,
    then apply the count with **Keep Counted Quantity**. Where did the bottle come from,
    and how do you put the stock right with a revert?
+5. ⭐⭐ The **Counting Date** you give in the Apply window ends up on one line of
+   `_apply_inventory`. Find it, and say which field of the moves it sets. Then find the
+   line that writes the location's **Last Inventory** date and the method that works out
+   the next one.
 
 ## Further reading
 

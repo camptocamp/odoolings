@@ -21,6 +21,15 @@
 //    list without it, so pasting any of those four dropped a dependency the
 //    module needs, and the module stops loading with an error about a model it
 //    never mentions.
+// 6. A command that reads `odoo-src/` in a chapter that never copies it. The
+//    Inventory deep dive has readers grep Odoo's own source, from a copy beside
+//    their docker-compose.yml. A reader who opens chapter 9 from the sidebar has
+//    no copy, and `grep` answers "No such file or directory" with no hint why.
+//    Every such chapter carries the idempotent copy line before its first use.
+//
+// 7. The old site domain in the Inventory deep dive. odoolings.ronit.io no longer
+//    serves the site, and a manifest's "website" is the first place a reader
+//    copies a URL from. Older chapters and their checkpoints still carry it.
 //
 // Fragments (an insertion into a file whose wrapper is shown elsewhere in the
 // same chapter) are legitimate and are listed in FRAGMENT_ALLOWLIST below. Add
@@ -164,6 +173,37 @@ for (const { file, text } of docs) {
   if (squash(last) !== squash(want)) staleDepends.push({ file, last, want });
 }
 
+// 6. Commands that read odoo-src need the copy line before them, in the same chapter.
+const COPY = 'docker compose cp odoo:/usr/lib/python3/dist-packages/odoo ./odoo-src';
+const noCopy = [];
+for (const { file, text } of docs) {
+  const guard = text.indexOf(COPY);
+  for (const m of text.matchAll(/^\$ (?!.*docker compose cp).*odoo-src.*$/gm)) {
+    if (guard === -1 || guard > m.index) {
+      noCopy.push({ file, line: text.slice(0, m.index).split('\n').length, text: m[0] });
+      break;
+    }
+  }
+}
+
+// 7. No old domain in the Inventory deep dive: its chapters and its checkpoints.
+const OLD_DOMAIN = 'odoolings.ronit.io';
+const CKPT = '../code/checkpoints';
+const invCheckpoints = existsSync(CKPT)
+  ? readdirSync(CKPT).filter((d) => /^inv/.test(d)).flatMap((d) =>
+      walkAll(join(CKPT, d)).filter((f) => f.endsWith('__manifest__.py')))
+  : [];
+function walkAll(dir) {
+  return readdirSync(dir).flatMap((e) => {
+    const p = join(dir, e);
+    return statSync(p).isDirectory() ? walkAll(p) : [p];
+  });
+}
+const oldDomain = [
+  ...docs.filter((d) => d.file.includes('10-deep-dive-inventory')).map((d) => [d.file, d.text]),
+  ...invCheckpoints.map((f) => [f, readFileSync(f, 'utf8')]),
+].filter(([, text]) => text.includes(OLD_DOMAIN)).map(([f]) => f);
+
 let failed = false;
 
 if (unmadeDirs.length) {
@@ -206,9 +246,24 @@ if (staleDepends.length) {
   console.error('  and check whether neighbouring chapters quote the same stale list.');
 }
 
+if (noCopy.length) {
+  failed = true;
+  console.error(`\n${noCopy.length} chapter(s) read odoo-src without copying it first:\n`);
+  for (const b of noCopy) console.error(`  ${b.file}:${b.line}  ${b.text}`);
+  console.error('\n  Put the copy line in a console block before the first command that');
+  console.error(`  uses odoo-src:\n    $ [ -d odoo-src ] || ${COPY}`);
+}
+
+if (oldDomain.length) {
+  failed = true;
+  console.error(`\n${oldDomain.length} Inventory deep dive file(s) still name ${OLD_DOMAIN}:\n`);
+  for (const f of oldDomain) console.error(`  ${f}`);
+  console.error('\n  The site is at https://camptocamp.github.io/odoolings/ now.');
+}
+
 if (failed) process.exit(1);
 console.log(
   `snippets: ${created.size} data files all registered, every XML file snippet has a root, ` +
     `no tuple fields, every directory created before first use, every depends list matches ` +
-    `its checkpoint.`,
+    `its checkpoint, every chapter that reads odoo-src copies it first, and the Inventory deep dive names the current site.`,
 );

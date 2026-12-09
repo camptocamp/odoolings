@@ -27,6 +27,9 @@ for what the van lacks. That is a dozen lines, if they call the right method.
 
 ## Concepts
 
+The tables below are a map. The code is the territory: the first step of the Hands-on
+makes you find each method in Odoo's source, and when the two disagree, the code is right.
+
 ### The models, in one picture
 
 <Mermaid
@@ -144,9 +147,130 @@ depot through the van.
 <Steps>
 
 <Step>
+### Find the methods in the source
+
+The tables in the Concepts section name a lot of methods. You do not have to take them on
+trust: every one is a line in Odoo's source, and a command finds it. Run these in your
+workspace, beside `docker-compose.yml`. The first line copies Odoo's source only if you do
+not have it yet:
+
+```console
+$ [ -d odoo-src ] || docker compose cp odoo:/usr/lib/python3/dist-packages/odoo ./odoo-src
+```
+
+The first table, **A move's life**. List the lifecycle methods of `stock.move`:
+
+```console
+$ grep -n '    def _action_\|    def _trigger_assign' odoo-src/addons/stock/models/stock_move.py
+```
+
+```text
+1679:    def _action_confirm(self, merge=True, merge_into=False, create_proc=True):
+2034:    def _action_assign(self, force_qty=False):
+2177:    def _action_cancel(self):
+2237:    def _action_done(self, cancel_backorder=False):
+2307:    def _action_synch_order(self):
+2618:    def _trigger_assign(self):
+```
+
+Five of the six are the table's rows. The sixth, `_action_synch_order`, is not in it. Open
+it at line 2307: it only returns `True`, and `_action_done` calls it at its end. It is an empty
+hook, a place for other modules to add to what finishing a move does. Now the quants and the
+rule engine:
+
+```console
+$ grep -n '    def _update_available_quantity\|    def _update_reserved_quantity\|    def _gather' odoo-src/addons/stock/models/stock_quant.py
+```
+
+```text
+771:    def _gather(self, product_id, location_id, lot_id=None, package_id=None, owner_id=None, strict=False, qty=0):
+1038:    def _update_available_quantity(self, product_id, location_id, quantity=False, reserved_quantity=False, lot_id=None, package_id=None, owner_id=None, in_date=None):
+1108:    def _update_reserved_quantity(self, product_id, location_id, quantity, lot_id=None, package_id=None, owner_id=None, strict=True):
+```
+
+```console
+$ grep -n '    def _get_rule\|    def _run_pull\|    def _run_push\|    def _get_custom_move_fields\|    def _get_stock_move_values\|    def _get_lead_days' odoo-src/addons/stock/models/stock_rule.py
+```
+
+```text
+222:    def _run_push(self, move):
+288:    def _run_pull(self, procurements):
+318:    def _get_custom_move_fields(self):
+324:    def _get_stock_move_values(self, product_id, product_qty, product_uom, location_dest_id, name, origin, company_id, values):
+410:    def _get_lead_days(self, product, **values):
+565:    def _get_rule(self, product_id, location_id, values):
+647:    def _get_rule_domain(self, locations, values):
+```
+
+`grep` shows where a method is **defined**. It does not show what **runs**, because other
+modules override the same method and call `super()`. Odoo keeps the classes of a model in a
+list, and a method call walks that list from the first to the last. A shell can print it. Open
+one:
+
+```console
+$ docker compose exec odoo odoo shell -c /etc/odoo/odoo.conf -d warehouse --no-http
+```
+
+The first line defines a helper that lists, for a model and a method, the modules that
+define it. The `inspect` lines give the file and the line of the method that runs first:
+
+```python
+>>> import inspect
+>>> chain = lambda model, method: [c.__module__.split(".")[2] for c in type(env[model]).__mro__ if method in vars(c)]
+>>> chain("stock.move", "_action_done")
+['stock_account', 'mrp', 'stock']
+>>> chain("stock.picking", "button_validate")
+['stock_delivery', 'stock_picking_batch', 'stock']
+>>> chain("stock.rule", "_get_custom_move_fields")
+['sale_stock', 'mrp', 'stock']
+>>> done = type(env["stock.move"])._action_done
+>>> inspect.getsourcefile(done)
+'/usr/lib/python3/dist-packages/odoo/addons/stock_account/models/stock_move.py'
+>>> inspect.getsourcelines(done)[1]
+168
+```
+
+Three answers. Finishing a move (`_action_done`) runs `stock_account`, then `mrp`, then `stock`:
+each calls `super()`, and the last one does the work. Validating a transfer goes through
+`stock_delivery` and `stock_picking_batch` first. And only `sale_stock` and `mrp` override
+`_get_custom_move_fields` besides `stock` itself, the hook this chapter uses.
+
+The last two lines say where to read: the outermost override of `_action_done`, and the line
+it starts on. Open it, with the line your shell printed:
+
+```console
+$ sed -n '168,178p' odoo-src/addons/stock_account/models/stock_move.py
+```
+
+```text
+    def _action_done(self, cancel_backorder=False):
+        # Use _is_out() instead of is_out since the move is not done
+        # It's called before action_done since we need the current fifo
+        # stack. Limitation when validating at same time out and ins
+        moves_out = self.filtered(lambda m: m._is_out())
+        moves_out._set_value()
+        moves = super()._action_done(cancel_backorder=cancel_backorder)
+        moves_out = moves_out.exists()
+        moves_in = moves.filtered(lambda m: m.is_in or m.is_dropship)
+        moves_in.with_context(std_price_incremental_recompute=not moves_out)._set_value()
+        moves._create_account_move()
+```
+
+This is chapter 12's valuation, in the place it happens. Outgoing moves are valued
+**before** `super()` runs, as the comment says, because the stock they leave is still there to
+value. Incoming moves are valued **after**. Same method, two moments. That is what "override
+and call `super()`" lets a module choose.
+
+Keep the shell open: the next step uses one too. You will run the `chain` line for
+`_get_custom_move_fields` again after the module is installed, and see a new name in the list.
+
+</Step>
+
+<Step>
 ### Tour the machine
 
-This step only reads, in a shell, and rolls everything back at the end. Open one:
+This step only reads, in a shell, and rolls everything back at the end. Use the one from the
+last step, or open one:
 
 ```console
 $ docker compose exec odoo odoo shell -c /etc/odoo/odoo.conf -d warehouse --no-http
@@ -274,7 +398,7 @@ The manifest:
     "version": "19.0.1.0.0",
     "category": "Services",
     "author": "Odoolings readers",
-    "website": "https://odoolings.ronit.io/",
+    "website": "https://camptocamp.github.io/odoolings/",
     "license": "AGPL-3",
     "development_status": "Beta",
     # the bridge pattern: librefleet keeps working without stock, this module joins them
@@ -492,6 +616,23 @@ button, or `ir.module.module`'s `update_list()` in a shell). Then:
 
 </Tab>
 </UiOrShell>
+
+Now ask the question from the first step again. Open a **new** shell, because the one you
+had still holds the old list:
+
+```console
+$ docker compose exec odoo odoo shell -c /etc/odoo/odoo.conf -d warehouse --no-http
+```
+
+```python
+>>> chain = lambda model, method: [c.__module__.split(".")[2] for c in type(env[model]).__mro__ if method in vars(c)]
+>>> chain("stock.rule", "_get_custom_move_fields")
+['sale_stock', 'mrp', 'librefleet_stock', 'stock']
+```
+
+`librefleet_stock` is in the list, right above `stock`: your module is one of the
+overrides now. It was not in the answer you got before the install.
+
 </Step>
 
 <Step>
@@ -812,12 +953,15 @@ built from the waiting move, not from your order.
 1. ⭐ In a shell, read the coolant's `qty_available`, then again with `owner_id` set to
    Nordic Lubricants' id. Compare with chapter 12, where the coolant was worth $0: what
    does the owner change, and what does it not?
-2. ⭐⭐ Add a computed `parts_cost` to the service order from its done moves' `value`
+2. ⭐⭐ Run the `chain` helper for `_action_assign` and `_action_confirm` on
+   `stock.move`. Which modules override them? Open the outermost one in `odoo-src` with
+   `inspect`, and say whether it acts before or after `super()`.
+3. ⭐⭐ Add a computed `parts_cost` to the service order from its done moves' `value`
    (chapter 12), and show it next to the margin.
-3. ⭐⭐ Make the Mark Done wizard refuse when Parts From is empty, before the stage
+4. ⭐⭐ Make the Mark Done wizard refuse when Parts From is empty, before the stage
    changes, instead of the error coming from `_consume_parts`. Which method do you
    override?
-4. ⭐⭐⭐ Break-it lab. Remove the van's resupply route from Air Filter and finish another
+5. ⭐⭐⭐ Break-it lab. Remove the van's resupply route from Air Filter and finish another
    order with one filter. Read the error, then fix it without touching the product: give
    the procurement a `route_ids` value. Where does `_get_rule()` look first?
 

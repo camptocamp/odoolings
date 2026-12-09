@@ -125,7 +125,8 @@ and every transfer reference. Choose it once, before anything is received.
 ### Operation types: the doors of the warehouse
 
 An **operation type** is a kind of transfer, with its own numbering and its own default
-"from" and "to". A fresh warehouse has three:
+"from" and "to". With Storage Locations switched on, as the hands-on does, a warehouse
+shows three:
 
 | Operation type | Type of Operation (`code`) | From | To | Prefix |
 |---|---|---|---|---|
@@ -134,8 +135,10 @@ An **operation type** is a kind of transfer, with its own numbering and its own 
 | Internal Transfers | Internal Transfer (`internal`) | LFD/Stock | LFD/Stock | `LFD/INT/` |
 
 The Inventory **Overview** is simply one card per operation type, with a button to open
-its transfers. Later chapters add more doors: Pick, Pack, Storage, Manufacturing,
-Dropship. They are all the same idea: a named kind of transfer with defaults.
+its transfers. Later chapters switch on more doors. Pick, Pack and Storage already exist in every
+warehouse, archived until a step setting needs them (the last step of this chapter reads the
+code that decides), and apps such as Manufacturing and Dropship add their own. They are all
+the same idea: a named kind of transfer with defaults.
 
 ### Units, and why a "Pack of 6" is also a unit
 
@@ -153,6 +156,22 @@ puts packagings on a product and on a transfer line.
   cover the same ground from the user's side. Read them after this chapter, not instead
   of it: they assume the vocabulary this chapter builds.
 </Callout>
+
+### Odoo's code is part of the tool
+
+Every screen in this chapter is drawn from a **model**, and every model is a Python class.
+A model has a dotted name, such as `stock.warehouse`. Its code is in the module that
+defines it, by habit in `addons/stock/models/stock_warehouse.py`: the module folder, then
+`models`, then the name with an underscore.
+
+That name is only a habit, and one model is rarely in one file. Other modules add to a
+model with `_inherit`, so installing Manufacturing or Purchase adds fields, operation
+types and routes to the same warehouse. To find what Odoo does, you search for the word
+you saw on screen. You do not read everything.
+
+The chapters that follow end their hands-on with a step called **Read the code behind it**.
+It does the same three things each time: find the word you saw on screen, find the method
+that uses it, read ten lines. Chapter by chapter, the code stops being a black box.
 
 ## Hands-on
 
@@ -573,6 +592,136 @@ on-hand quantity is 0 even though 50 just arrived.
 </UiOrShell>
 </Step>
 
+<Step>
+### Copy Odoo's source and read what a warehouse creates
+
+Odoo runs inside its container, so its source code is inside the image. Copy it next to
+your project once. It takes about 15 seconds and 1.4 GB, most of it translation files
+(`i18n`) that you can ignore. If you copied it in chapter 33, the first command does
+nothing. Run both commands in your workspace, beside `docker-compose.yml`:
+
+```console
+$ [ -d odoo-src ] || docker compose cp odoo:/usr/lib/python3/dist-packages/odoo ./odoo-src
+$ grep -qx 'odoo-src/' .gitignore || echo 'odoo-src/' >> .gitignore
+```
+
+The second command keeps the copy out of git. The copy is for reading: Odoo runs the code
+in the container, so editing `odoo-src` changes nothing. See what you have:
+
+```console
+$ du -sh odoo-src && ls odoo-src/addons | wc -l
+```
+
+```text
+1.4G	odoo-src
+680
+```
+
+Each of the 680 folders in `addons` is one module: `stock`, `sale`, `mrp`. Earlier in
+this chapter you saw that a warehouse comes with locations and operation types. Which ones,
+exactly? The
+model behind the **Warehouses** screen is `stock.warehouse`. Find every file that defines
+or extends it:
+
+```console
+$ grep -rlE "_(name|inherit) = ['\"]stock.warehouse['\"]" odoo-src/addons/*/models | sort
+```
+
+```text
+odoo-src/addons/mrp/models/stock_warehouse.py
+odoo-src/addons/mrp_subcontracting_dropshipping/models/stock_warehouse.py
+odoo-src/addons/mrp_subcontracting/models/stock_warehouse.py
+odoo-src/addons/point_of_sale/models/stock_warehouse.py
+odoo-src/addons/purchase_stock/models/stock.py
+odoo-src/addons/repair/models/stock_warehouse.py
+odoo-src/addons/stock_fleet/models/stock_warehouse.py
+odoo-src/addons/stock/models/stock_warehouse.py
+odoo-src/addons/stock_picking_batch/models/stock_warehouse.py
+odoo-src/addons/website_sale_collect/models/stock_warehouse.py
+```
+
+Ten files. `stock` creates the model (`_name`) and nine other modules extend it
+(`_inherit`). The first question is a short one: which locations does a new warehouse get,
+and are they switched on? `_get_locations_values` lists them, and these are its names and
+`active` lines. The numbers in front are line numbers in the file. Yours may differ by a few
+lines, because Odoo 19 keeps getting updates, but the names do not change:
+
+```console
+$ grep -n -A45 "def _get_locations_values" odoo-src/addons/stock/models/stock_warehouse.py | grep -E "'name': _|'active'"
+```
+
+```text
+644-                'name': _('Stock'),
+645-                'active': True,
+651-                'name': _('Input'),
+652-                'active': reception_steps != 'one_step',
+657-                'name': _('Quality Control'),
+658-                'active': reception_steps == 'three_steps',
+663-                'name': _('Output'),
+664-                'active': delivery_steps != 'ship_only',
+669-                'name': _('Packing Zone'),
+670-                'active': delivery_steps == 'pick_pack_ship',
+```
+
+Five locations are always built. Only `Stock` is active at once. `Input`, `Quality
+Control`, `Output` and `Packing Zone` exist but are archived, and the warehouse's two step
+settings switch them on. That is what you saw in the location tree. Operation types follow
+the same pattern. `_get_picking_type_update_values` decides which are active, each time you
+change a step setting:
+
+```console
+$ sed -n '/def _get_picking_type_update_values/,/def _get_picking_type_create_values/p' odoo-src/addons/stock/models/stock_warehouse.py | grep -E "_type_id': \{|'active'"
+```
+
+```text
+            'in_type_id': {
+            'out_type_id': {
+            'pick_type_id': {
+                'active': self.delivery_steps != 'ship_only' and self.active,
+            'pack_type_id': {
+                'active': self.delivery_steps == 'pick_pack_ship' and self.active,
+            'qc_type_id': {
+                'active': self.reception_steps == 'three_steps' and self.active,
+            'store_type_id': {
+                'active': self.reception_steps != 'one_step' and self.active,
+            'int_type_id': {
+            'xdock_type_id': {
+                'active': self.reception_steps != 'one_step' and self.delivery_steps != 'ship_only' and self.active,
+```
+
+Read it as a table. Pick is active when delivery is not a single step. Pack needs the
+three-step delivery. Quality Control needs the three-step receipt. Storage needs more than
+one receipt step. Cross Dock needs both a multi-step receipt and a multi-step delivery.
+Receipts, Delivery Orders and Internal Transfers have no line here, so this method never
+switches them. A fresh warehouse therefore has **eight** operation types, and five start
+archived. Internal Transfers is archived too, until the **Storage Locations** setting you
+ticked earlier activates it, in `stock/models/res_config_settings.py`.
+
+Now check the code against Odoo itself. In a shell on your `warehouse` database. Nothing is
+saved: the last line rolls the change back.
+
+```console
+$ docker compose exec odoo odoo shell -c /etc/odoo/odoo.conf -d warehouse --no-http
+```
+
+```python
+>>> wh = env["stock.warehouse"].search([("code", "=", "LFD")])
+>>> types = env["stock.picking.type"].with_context(active_test=False).search([("warehouse_id", "=", wh.id)], order="sequence")
+>>> [(t.sequence_code, t.active) for t in types]
+[('IN', True), ('QC', False), ('STOR', False), ('INT', True), ('PICK', False), ('PACK', False), ('OUT', True), ('XD', False)]
+>>> wh.delivery_steps = "pick_pack_ship"
+>>> [(t.sequence_code, t.active) for t in types]
+[('IN', True), ('QC', False), ('STOR', False), ('INT', True), ('PICK', True), ('PACK', True), ('OUT', True), ('XD', False)]
+>>> env.cr.rollback()
+```
+
+The first list is the pattern in the code: three types active, five archived. Setting
+delivery to three steps switched on exactly `PICK` and `PACK`, and nothing else moved. Once
+you install Manufacturing or Purchase, the list gets longer, because they add operation types
+of their own.
+
+</Step>
+
 </Steps>
 
 ## Verify
@@ -704,6 +853,11 @@ Six rows in `stock_quant`. That table *is* your inventory.
    Look at the Stock report. Explain why the 50 you received do not appear, and work out
    what you would have to do to make Odoo count them from now on (the counting chapter of
    this deep dive has the tool; try to name it first).
+5. ⭐⭐ Before you touch any setting, use only `_get_locations_values` and
+   `_get_picking_type_update_values` to write down what switches on when you set
+   **Incoming Shipments** to three steps: which locations, which operation types, and
+   which one stays archived. Then check in **Configuration → Locations** and **Operation
+   Types** with the **Archived** filter, and put the warehouse back to one step.
 
 ## Further reading
 

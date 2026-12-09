@@ -663,6 +663,124 @@ orders. Subcontracting, Quality, Barcode and the Master Production Schedule are 
 modules or Enterprise.
 </Step>
 
+<Step>
+### Read the code behind a Manufacture rule
+
+A Manufacture rule turns a need into a manufacturing order. Two things about that were
+easy to miss on screen: when a need joins an order that already exists, and what happens
+when the product has no bill of materials. Run these in your workspace, beside
+`docker-compose.yml`. The first line copies Odoo's source only if you do not have it yet:
+
+```console
+$ [ -d odoo-src ] || docker compose cp odoo:/usr/lib/python3/dist-packages/odoo ./odoo-src
+```
+
+The method that does the work is `_run_manufacture`. For every need, it first searches
+for a manufacturing order that already exists:
+
+```console
+$ grep -n -A3 "if procurement.origin != 'MPS'" odoo-src/addons/mrp/models/stock_rule.py
+```
+
+```text
+90:            if procurement.origin != 'MPS':
+91-                domain = rule._make_mo_get_domain(procurement, bom)
+92-                mo = self.env['mrp.production'].sudo().search(domain, limit=1)
+93-            is_batch_size = bom and bom.enable_batch_size
+```
+
+If it finds none, it makes one, with one exception. A product without a bill of materials
+gets nothing:
+
+```console
+$ grep -n -B1 -A1 "# No BOM" odoo-src/addons/mrp/models/stock_rule.py
+```
+
+```text
+95-                if not bom:
+96:                    # No BOM: skip MO creation, only replenishment rules should handle this
+97-                    continue
+```
+
+The comment says it all: no order is made, and no error is raised.
+
+The search is a list of conditions. An existing order must pass all of them:
+
+```console
+$ sed -n '/def _make_mo_get_domain/,/if production_group_id/p' odoo-src/addons/mrp/models/stock_rule.py
+```
+
+```text
+    def _make_mo_get_domain(self, procurement, bom):
+        domain = (
+            ('bom_id', '=', bom.id),
+            ('product_id', '=', procurement.product_id.id),
+            ('state', 'in', ['draft', 'confirmed']),
+            ('is_planned', '=', False),
+            ('picking_type_id', '=', self.picking_type_id.id),
+            ('company_id', '=', procurement.company_id.id),
+            ('user_id', '=', False),
+            ('reference_ids', '=', procurement.values.get('reference_ids', self.env['stock.reference']).ids),
+        )
+        if production_group_id := procurement.values.get('production_group_id'):
+```
+
+Same bill of materials, same product, state Draft or Confirmed, not planned, same
+operation type and company, nobody in **Responsible**, and the same `reference_ids`. The
+last one is the surprise. A reference is the link between the documents of one flow (it
+replaced the procurement group in Odoo 19). Two needs only share an order when they carry
+the same reference. See it in a shell on your `warehouse` database. Nothing is saved: each
+experiment ends with a rollback.
+
+```console
+$ docker compose exec odoo odoo shell -c /etc/odoo/odoo.conf -d warehouse --no-http
+```
+
+```python
+>>> pads = env["product.product"].search([("name", "=", "Brake Pad Set")])
+>>> tablet = env["product.product"].search([("name", "=", "Diagnostic Tablet")])
+>>> lfd = env["stock.warehouse"].search([("code", "=", "LFD")])
+>>> route = lfd.manufacture_pull_id.route_id
+>>> Procurement = env["stock.rule"].Procurement
+>>> need = lambda product, qty, **extra: Procurement(product, qty, product.uom_id, lfd.lot_stock_id, "need", "need", lfd.company_id, dict({"warehouse_id": lfd, "route_ids": route}, **extra))
+>>> MO = env["mrp.production"]
+>>> count = lambda product: MO.search_count([("product_id", "=", product.id)])
+>>> before = count(pads)
+>>> env["stock.rule"].run([need(pads, 2)])
+True
+>>> env["stock.rule"].run([need(pads, 3)])
+True
+>>> count(pads) - before
+2
+>>> env.cr.rollback()
+>>> ref = env["stock.reference"].create({"name": "SO-TEST"})
+>>> before = count(pads)
+>>> env["stock.rule"].run([need(pads, 2, reference_ids=ref)])
+True
+>>> env["stock.rule"].run([need(pads, 3, reference_ids=ref)])
+True
+>>> count(pads) - before
+1
+>>> MO.search([("product_id", "=", pads.id)], order="id desc", limit=1).product_qty
+5.0
+>>> env.cr.rollback()
+>>> tablet.bom_ids
+mrp.bom()
+>>> before = count(tablet)
+>>> env["stock.rule"].run([need(tablet, 2)])
+True
+>>> count(tablet) - before
+0
+>>> env.cr.rollback()
+```
+
+Two plain needs for the pads made two orders. Two needs with the same reference made one
+order of 5. And a need for the tablet, which has no bill of materials, returned `True` and
+made nothing. If a Manufacture route seems to do nothing, check for a bill of materials
+first.
+
+</Step>
+
 </Steps>
 
 ## Verify
@@ -815,6 +933,9 @@ point of a kit.
    order for one pad set, and describe exactly what Odoo creates and what it does not.
    Then open the manufacturing order's form from the previous order and find the field
    that would have told you a BoM is missing. Unarchive the BoM and finish the order.
+5. ⭐⭐ In `_make_mo_get_domain`, find three conditions that stop a new need from joining an
+   order that exists. For each one, say what you would do on the manufacturing order's
+   screen to make that condition fail.
 
 ## Further reading
 

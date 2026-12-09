@@ -126,6 +126,21 @@ After green, look at your work the way a colleague taking over the project would
 - If a second wear part arrives next month, how many things do you have to set up for it
   to land on Shelf W and be valued FIFO?
 
+## Bonus: read the code behind your own work
+
+Optional, after green. Odoo's source is in `odoo-src` (the first Inventory chapter shows how
+to copy it). Answer each question from the code first, then check the answer in a shell on
+`warehouse`.
+
+1. The 30 opening blades are worth $120. Which of the six sources in `_get_value_data`
+   valued them? Find the method that answers, then print `m._get_value_data()["description"]`
+   for the Opening stock move to confirm.
+2. You never chose Shelf W. Which method did, and what does it sort the matching rules by?
+   If a second rule named the blade itself, which rule would win?
+3. The rule's own Route is what keeps "No rule has been found" away. Find that message, then
+   find where the reordering rule hands its route to the procurement. Print
+   `rule._prepare_procurement_values()["route_ids"]` for your rule to see it.
+
 ## When you're done
 
 Mark this page complete and breathe out: you have walked the whole Inventory app, from
