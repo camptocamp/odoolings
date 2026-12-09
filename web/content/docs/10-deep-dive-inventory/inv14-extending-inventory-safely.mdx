@@ -167,6 +167,41 @@ the few first, and the shelf is free again. Add to `librefleet_stock`:
   </Folder>
 </Files>
 
+Before you write it, read how Odoo does the same job. In your workspace, beside
+`docker-compose.yml`, the first line copies Odoo's source only if you do not have it yet:
+
+```console
+$ [ -d odoo-src ] || docker compose cp odoo:/usr/lib/python3/dist-packages/odoo ./odoo-src
+```
+
+Which modules define the method you are about to override?
+
+```console
+$ grep -rn 'def _get_removal_strategy_order' odoo-src/addons/*/models/
+```
+
+```text
+odoo-src/addons/product_expiry/models/stock_quant.py:25:    def _get_removal_strategy_order(self, removal_strategy):
+odoo-src/addons/stock/models/stock_quant.py:741:    def _get_removal_strategy_order(self, removal_strategy):
+```
+
+Two. `stock` is the base. `product_expiry` adds FEFO, the strategy from chapter 7:
+
+```console
+$ sed -n '25,28p' odoo-src/addons/product_expiry/models/stock_quant.py
+```
+
+```text
+    def _get_removal_strategy_order(self, removal_strategy):
+        if removal_strategy == 'fefo':
+            return 'removal_date, in_date, id'
+        return super()._get_removal_strategy_order(removal_strategy)
+```
+
+Four lines: answer for your own word, and hand every other word to `super()`. Your
+override below is those four lines with another word in them. That is the pattern for any
+decision method in Odoo: find a module that already extends it, and copy its shape.
+
 The strategy record:
 
 ```xml title="addons/librefleet_stock/data/product_removal.xml"
@@ -208,7 +243,7 @@ and bump the version: a change to data files needs an upgrade, and the version s
     "version": "19.0.1.1.0",
     "category": "Services",
     "author": "Odoolings readers",
-    "website": "https://odoolings.ronit.io/",
+    "website": "https://camptocamp.github.io/odoolings/",
     "license": "AGPL-3",
     "development_status": "Beta",
     # the bridge pattern: librefleet keeps working without stock, this module joins them
@@ -494,10 +529,14 @@ $ diff -r code/checkpoints/inv13/librefleet_stock code/checkpoints/inv14/librefl
 
 1. ⭐ Set **Smallest Quantity First** on the location LFD/Stock as well, and remove it
    from the category. Does the next pick still come from Shelf A? Why?
-2. ⭐⭐ Add the service order's technicians to the slip, below the vehicle.
-3. ⭐⭐ Override `stock.location._get_putaway_strategy` so that air filters put away into
+2. ⭐⭐ In a shell on `warehouse`, list the modules that define
+   `_get_removal_strategy_order` on `stock.quant`, with the `chain` helper from chapter
+   13. Run it before and after you upgrade `librefleet_stock`. Which name is new, and
+   where in the list does it sit?
+3. ⭐⭐ Add the service order's technicians to the slip, below the vehicle.
+4. ⭐⭐ Override `stock.location._get_putaway_strategy` so that air filters put away into
    LFD/Stock go to Shelf A while it holds fewer than 5. Call `super()` otherwise.
-4. ⭐⭐⭐ Add a rule action "Borrow from Garage Nord" (`selection_add` on `stock.rule.action`
+5. ⭐⭐⭐ Add a rule action "Borrow from Garage Nord" (`selection_add` on `stock.rule.action`
    and a `_run_borrow`) that creates a receipt from the partner. Which method does
    `stock.rule.run()` call, and how does it find it?
 

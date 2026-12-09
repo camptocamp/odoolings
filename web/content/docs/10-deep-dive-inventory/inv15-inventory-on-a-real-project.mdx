@@ -89,23 +89,26 @@ Code and imports written for 17 or 18 break on these first.
 
 ### The fifteen tickets
 
-| Symptom | First question | Where to look |
-|---|---|---|
-| Negative stock | Was something validated without being reserved? | quants below zero in internal locations; fix with a count |
-| Stuck in Waiting | Is it waiting for another transfer? | the move's `move_orig_ids`; finish or cancel the earlier step |
-| "Available" but it will not reserve | Is the stock reserved for someone else, or outside the source location? | `free_qty`, `_get_available_quantity`, lot, owner and package |
-| Quantities off by a factor | Which unit is the move in? | the move's unit against the product's, packagings |
-| Duplicate serial | Was the serial already received? | `stock.lot`, unique per product and company |
-| FEFO not applied | Which removal strategy wins? | category before location (chapter 14), lot removal dates |
-| Not replenished | Did the rule run, and can it find a route? | orderpoint trigger, the scheduler, routes |
-| "No rule has been found" | Which routes does the product have here? | `_get_rule` order (chapter 13) |
-| Backorder, or none | What does the operation type say? | **Create Backorder**, the `skip_backorder` context |
-| Ready, but only half | Which shipping policy? | `move_type` As soon as possible or When all are ready |
-| Put away in the wrong place | Is the arrival location the rule's exact location? | putaway rules, storage categories (chapter 9) |
-| Value is zero or wrong | Is there a cost, and which method? | product cost, category, Unit Cost History (chapter 12) |
-| A package will not move | Does it still belong to a container? | Destination Package, `package_dest_id` (chapter 11) |
-| A count went wrong | Did stock move between counting and applying? | stale counts, Keep Difference (chapter 10) |
-| Validation is slow | How many quants and move lines? | the housekeeping, reservation method, location depth |
+| Symptom | First question | Where to look | Read the code |
+|---|---|---|---|
+| Negative stock | Was something validated without being reserved? | quants below zero in internal locations; fix with a count | `_update_available_quantity`, `stock_quant.py` |
+| Stuck in Waiting | Is it waiting for another transfer? | the move's `move_orig_ids`; finish or cancel the earlier step | `_recompute_state`, `stock_move.py` |
+| "Available" but it will not reserve | Is the stock reserved for someone else, or outside the source location? | `free_qty`, `_get_available_quantity`, lot, owner and package | `_action_assign`, `stock_move.py` |
+| Quantities off by a factor | Which unit is the move in? | the move's unit against the product's, packagings | `_compute_quantity`, `uom/models/uom_uom.py` |
+| Duplicate serial | Was the serial already received? | `stock.lot`, unique per product and company | `_check_unique_lot`, `stock_lot.py` |
+| FEFO not applied | Which removal strategy wins? | category before location (chapter 14), lot removal dates | `_get_removal_strategy`, `stock_quant.py` |
+| Not replenished | Did the rule run, and can it find a route? | orderpoint trigger, the scheduler, routes | `_procure_orderpoint_confirm`, `stock_orderpoint.py` |
+| "No rule has been found" | Which routes does the product have here? | `_get_rule` order (chapter 13) | the message itself, `stock_rule.py` |
+| Backorder, or none | What does the operation type say? | **Create Backorder**, the `skip_backorder` context | `_check_backorder`, `stock_picking.py` |
+| Ready, but only half | Which shipping policy? | `move_type` As soon as possible or When all are ready | `_get_relevant_state_among_moves`, `stock_move.py` |
+| Put away in the wrong place | Is the arrival location the rule's exact location? | putaway rules, storage categories (chapter 9) | `_get_putaway_strategy`, `stock_location.py` |
+| Value is zero or wrong | Is there a cost, and which method? | product cost, category, Unit Cost History (chapter 12) | `_get_value_data`, `stock_account/models/stock_move.py` |
+| A package will not move | Does it still belong to a container? | Destination Package, `package_dest_id` (chapter 11) | `_check_entire_pack`, `stock_picking.py` |
+| A count went wrong | Did stock move between counting and applying? | stale counts, Keep Difference (chapter 10) | `is_outdated`, `stock_quant.py` |
+| Validation is slow | How many quants and move lines? | the housekeeping, reservation method, location depth | `_quant_tasks`, `stock_quant.py` |
+
+The last column is where the code starts, in `odoo-src/addons/stock/models/` unless it says
+otherwise. Each cell is a name to grep for, and the step below shows how.
 
 ### Opening stock
 
@@ -327,6 +330,77 @@ DT-0000001 went: its traceability report (chapter 7) answers it.
 </Step>
 
 <Step>
+### Find the line behind a ticket
+
+The three tickets you just reproduced each end in a line of Odoo that you can read.
+Run these in your workspace, beside `docker-compose.yml`. The first line copies Odoo's
+source only if you do not have it yet:
+
+```console
+$ [ -d odoo-src ] || docker compose cp odoo:/usr/lib/python3/dist-packages/odoo ./odoo-src
+```
+
+A customer sends a screenshot of an error. Copy a few words of it and search for them. The
+"No rule has been found" ticket first:
+
+```console
+$ grep -rn 'No rule has been found' odoo-src/addons/stock/models/
+```
+
+```text
+odoo-src/addons/stock/models/stock_rule.py:483:                error = _('No rule has been found to replenish "%(product)s" in "%(location)s".\nVerify the routes configuration on the product.',
+```
+
+One hit. Read the lines around it:
+
+```console
+$ sed -n '481,482p' odoo-src/addons/stock/models/stock_rule.py
+```
+
+```text
+            rule = self._get_rule(procurement.product_id, procurement.location_id, procurement.values)
+            if not rule:
+```
+
+The message is raised right after `_get_rule` returned nothing. So a ticket that quotes it
+tells you, without any debugging, that no rule matched the product and the place. The
+question "which routes does the product have here?" is the whole diagnosis.
+
+The serial ticket is the same recipe. Search for the first words of its error, then read the
+method that raises it:
+
+```console
+$ grep -rn 'must be unique within a company' odoo-src/addons/stock/models/
+```
+
+```text
+odoo-src/addons/stock/models/stock_lot.py:123:                    "The combination of lot/serial number and product must be unique within a company including when no company is defined.\nThe following combinations contain duplicates:\n%(error_lines)s",
+```
+
+```console
+$ grep -n 'def _check_unique_lot' -B1 -A4 odoo-src/addons/stock/models/stock_lot.py
+```
+
+```text
+103-    @api.constrains('name', 'product_id', 'company_id')
+104:    def _check_unique_lot(self):
+105-        domain = [('product_id', 'in', self.product_id.ids),
+106-                  ('name', 'in', self.mapped('name'))]
+107-        groupby = ['company_id', 'product_id', 'name']
+108-        if any(not lot.company_id for lot in self):
+```
+
+The method is a constraint on three fields. It does not rely on a unique index in the
+database, and there is none. It reads the lots of the same product and name, and counts a
+lot with no company against the lots of every company. That is the sentence you read in the
+error, now with the code behind it.
+
+Do this for any ticket: grep the message, read ten lines, find the caller. The last column of
+the ticket table gives the name to start from when there is no message to quote.
+
+</Step>
+
+<Step>
 ### The opening-stock pattern
 
 Still in the same transaction, what an opening-stock import does, for one line:
@@ -424,10 +498,13 @@ what chapter 14 left.
    column do you compare with today?
 2. ⭐⭐ Give the six products without a cost a category and a cost, then run the stock
    report. What is the depot worth now, and which chapter explains the jump?
-3. ⭐⭐ Reproduce "waiting for stock": sell Garage Sud more air filters than the depot holds
+3. ⭐⭐ Pick any row of the ticket table. Grep its name in `odoo-src`, read the method, and
+   write one sentence on what it decides. Then say which of the table's first two
+   columns it confirms or corrects.
+4. ⭐⭐ Reproduce "waiting for stock": sell Garage Sud more air filters than the depot holds
    and confirm. What state is the Pick in, what do `free_qty` and the Pick's **Product
    Availability** say, and which two actions unblock it?
-4. ⭐⭐⭐ Write a small `odoo shell` script that prints the audit as a report: each query,
+5. ⭐⭐⭐ Write a small `odoo shell` script that prints the audit as a report: each query,
    its rows, and a one-line verdict. Run it against `functional` too.
 
 ## Further reading

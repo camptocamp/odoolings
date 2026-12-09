@@ -6,7 +6,7 @@
     "version": "19.0.1.1.0",
     "category": "Services",
     "author": "Odoolings readers",
-    "website": "https://odoolings.ronit.io/",
+    "website": "https://camptocamp.github.io/odoolings/",
     "license": "AGPL-3",
     "development_status": "Beta",
     # the bridge pattern: librefleet keeps working without stock, this module joins them
