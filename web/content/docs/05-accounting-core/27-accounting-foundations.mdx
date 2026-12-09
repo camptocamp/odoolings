@@ -141,7 +141,7 @@ A move is `draft` until you post it. Two things follow, and both matter:
   something that might be abandoned. It also means numbering is legally defensible, which
   is the point of the whole arrangement.
 
-Chapter 34's sequences are the same mechanism you already met, applied where the stakes
+Chapter 14's sequences are the same mechanism you already met, applied where the stakes
 are highest.
 
 ### Lock dates: closing a period for good
@@ -278,7 +278,7 @@ STJ Inventory Valuation general
 Three of those are worth noticing now. **STJ, Inventory Valuation**, is where chapter
 30's stock accounting lands. **CABA** and **EXCH** exist so tax-on-payment and currency
 movements have somewhere to go, which is a good early hint that Odoo would rather create
-a journal than fudge a number. Chapter 42 installs `point_of_sale` in this same
+a journal than fudge a number. Chapter 43 installs `point_of_sale` in this same
 database, and four more journals (three **CSH** cash journals and **POSS**) join this
 list then.
 
@@ -637,7 +637,7 @@ ch27 complete! On to the next chapter 🔧
   `account.code.mapping` rather than on the account row.
 - **The shell does not apply the company filter the interface does.** This demo database
   has three companies and fourteen journals, but only seven belong to the active one
-  (seven is the count from step 1; chapter 42's `point_of_sale` later adds four to this
+  (seven is the count from step 1; chapter 43's `point_of_sale` later adds four to this
   company). A
   bare `search([])` in a script crosses company boundaries in a way the same action in
   the interface would not, which is a genuinely dangerous difference when you are writing

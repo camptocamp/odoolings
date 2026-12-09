@@ -3,7 +3,7 @@
 {
     "name": "LibreFleet",
     "summary": "Vehicle workshop & service booking management",
-    "version": "19.0.1.26.0",
+    "version": "19.0.1.25.0",
     "category": "Services",
     "author": "Odoolings readers",
     "website": "https://odoolings.ronit.io/",
@@ -36,7 +36,7 @@
         "data/librefleet.vehicle-demo.csv",
         "data/service_order_demo.xml",
     ],
-    # ch39: assets are their own manifest key, NOT part of "data". The bundle
+    # ch40: assets are their own manifest key, NOT part of "data". The bundle
     # name decides where the code loads: assets_backend is the web client only.
     "assets": {
         "web.assets_backend": [

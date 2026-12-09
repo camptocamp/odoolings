@@ -79,7 +79,7 @@ A <Term k="reordering rule (`stock.warehouse.orderpoint`)">`stock.warehouse.orde
 location: when forecast quantity falls below the minimum, replenish up to the maximum.
 
 Creating the rule does nothing by itself. A scheduled action checks it, on the trigger
-you set (`auto` or `manual`), and chapter 35 is where you learn how scheduled actions
+you set (`auto` or `manual`), and chapter 36 is where you learn how scheduled actions
 actually run. For now, treat the rule as a fact you can read and reason about, not
 something you need to fire yourself.
 
@@ -299,7 +299,7 @@ pads are not short, so they get none.
 
 Click **New**: product `Brake Pad Set (Front)`, **Min** **5**, **Max** **15**, then save.
 A rule made on this screen starts out **Manual**, which means it waits for someone to press
-its **Order** button. The scheduled action chapter 35 looks at only touches **Auto**
+its **Order** button. The scheduled action chapter 36 looks at only touches **Auto**
 rules, so switch it: open the column toggle at the right end of the header, tick
 **Trigger**, and set the rule's **Trigger** to **Auto**.
 
@@ -330,7 +330,7 @@ stock.warehouse.orderpoint +4
 </UiOrShell>
 
 Current stock sits exactly at 15, the maximum, so this rule is not due yet, and nothing
-should happen until forecast falls under 5. Chapter 35 covers the scheduled action that
+should happen until forecast falls under 5. Chapter 36 covers the scheduled action that
 would notice.
 
 </Step>
@@ -340,7 +340,7 @@ would notice.
 
 Set **Incoming Shipments** back to *Receive and Store (1 step)*. Later chapters
 assume the simple case unless they say otherwise, the same discipline chapter 23 used
-when it turned pricelists on deliberately and chapter 34 used reverting a price it had
+when it turned pricelists on deliberately and chapter 35 used reverting a price it had
 only bumped to prove a point.
 </Step>
 
@@ -417,7 +417,7 @@ ch25 complete! On to the next chapter 🔧
         'The rule is invalid, since current stock already equals the maximum',
       ],
       answer: 1,
-      why: 'Creating an orderpoint records a promise, not an action. It becomes relevant only when forecast quantity drops below product_min_qty, and something has to notice that: a scheduled action, which chapter 35 covers. At 15 units against a minimum of 5, this rule is simply not due, which is a normal and common state, not an error.',
+      why: 'Creating an orderpoint records a promise, not an action. It becomes relevant only when forecast quantity drops below product_min_qty, and something has to notice that: a scheduled action, which chapter 36 covers. At 15 units against a minimum of 5, this rule is simply not due, which is a normal and common state, not an error.',
     },
   ]}
 />

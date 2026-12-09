@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- noupdate="1": a template is master data an admin is expected to edit in the
-         UI, so an upgrade must not overwrite their wording (ch24 goes deeper). -->
+         UI, so an upgrade must not overwrite their wording (ch35 goes deeper). -->
     <data noupdate="1">
         <record id="mail_template_service_done" model="mail.template">
             <field name="name">Service Order: ready for collection</field>

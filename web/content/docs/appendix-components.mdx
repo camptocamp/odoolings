@@ -101,7 +101,7 @@ works, core ships it, and it is exactly the itch a component system scratches.
 
 ### You have already built one, on the JavaScript side
 
-Odoo does have a real component architecture, just not in Python. Chapters 40 and 41 had
+Odoo does have a real component architecture, just not in Python. Chapters 41 and 42 had
 you write these:
 
 ```js
@@ -110,7 +110,7 @@ registry.category("actions").add("librefleet_dashboard", LibreFleetDashboard);
 ```
 
 Lookup by string key, late binding, implementations that do not know about each other,
-swappable without touching the caller. That is a component architecture, and chapter 41's
+swappable without touching the caller. That is a component architecture, and chapter 42's
 break-it lab showed you its characteristic failure mode: mistype the key and you get
 `KeyNotFoundError` at runtime, because nothing validates a registry key at install time.
 
@@ -347,7 +347,7 @@ above. Two further checks worth running while the shell is open:
 
 And confirm the contract really is abstract, meaning it never gets handed to a caller:
 ask for a usage no component claims and you get an error rather than a silent `None`,
-which is the component system's version of chapter 41's `KeyNotFoundError`.
+which is the component system's version of chapter 42's `KeyNotFoundError`.
 
 ## Gotchas
 

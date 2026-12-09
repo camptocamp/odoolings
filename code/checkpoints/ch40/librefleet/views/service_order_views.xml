@@ -64,8 +64,7 @@
                                 <group string="Money">
                                     <field name="parts_total"/>
                                     <field name="labor_total"/>
-                                    <field name="margin" widget="librefleet_margin"
-                                           groups="librefleet.group_librefleet_manager"/>
+                                    <field name="margin" groups="librefleet.group_librefleet_manager"/>
                                 </group>
                             </group>
                         </page>

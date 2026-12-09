@@ -3,13 +3,13 @@
 {
     "name": "LibreFleet",
     "summary": "Vehicle workshop & service booking management",
-    "version": "19.0.1.22.0",
+    "version": "19.0.1.21.0",
     "category": "Services",
     "author": "Odoolings readers",
     "website": "https://odoolings.ronit.io/",
     "license": "AGPL-3",
     "application": True,
-    "depends": ["base", "product", "mail", "base_automation", "web"],
+    "depends": ["base", "product", "mail", "base_automation"],
     "data": [
         "security/librefleet_security.xml",
         "security/ir.model.access.csv",
@@ -18,7 +18,6 @@
         "data/service_type_master.xml",
         "data/maintenance_reminder_cron.xml",
         "data/maintenance_reminder_automation.xml",
-        "report/service_order_report.xml",
         "views/vehicle_views.xml",
         "views/vehicle_views_inherit.xml",
         "views/service_type_views.xml",

@@ -6,9 +6,7 @@ class ServiceOrder(models.Model):
     _name = "librefleet.service.order"
     # ch23: the list form of _inherit. Keeps _name (so this is still OUR model,
     # not an extension of a mixin) while pulling in mail's two mixins.
-    # ch37 adds portal.mixin: access_token/access_url, for the customer portal's
-    # share-link fallback when a portal user's own record rule is not enough.
-    _inherit = ["mail.thread", "mail.activity.mixin", "portal.mixin"]
+    _inherit = ["mail.thread", "mail.activity.mixin"]
     _description = "Service Order"
     _rec_name = "reference"
     _order = "scheduled_start desc, id desc"
@@ -50,13 +48,6 @@ class ServiceOrder(models.Model):
                 vals["reference"] = self.env["ir.sequence"].next_by_code(
                     "librefleet.service.order") or "New"
         return super().create(vals_list)
-
-    def _compute_access_url(self):
-        # portal.mixin's default is the literal string '#'; every model that
-        # uses the mixin has to point it at its own portal route.
-        super()._compute_access_url()
-        for order in self:
-            order.access_url = "/my/service-orders/%s" % order.id
 
     def action_open_approve_wizard(self):
         self.ensure_one()

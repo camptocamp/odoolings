@@ -1,0 +1,621 @@
+---
+title: "33. Changing a Screen You Didn't Write"
+description: Find which file and which module put a field on a core screen, then make it required or read-only from a small module of your own.
+---
+
+**Goal:** tighten two fields on the quotation form after finding, in Odoo's own source,
+exactly which view and which module put them there. · **Time:** ~1.5 h ·
+**Checkpoint:** `code/checkpoints/ch33`
+
+## Why this matters
+
+The most common small ticket in Odoo work is not a new feature. It is "make this field
+mandatory", "lock this once the order is confirmed", "hide this from salespeople". The
+change itself is three lines of XML, and chapter 16 already taught you those lines.
+
+What makes these tickets slow is everything before the three lines. The screen says
+"Incoterm". Somewhere in 680 folders of Odoo's source, one file puts it there, and you
+need that file's module in your manifest and that file's view in your `inherit_id`.
+Guess wrong and the upgrade fails, or worse, works on your machine and fails on the next
+one.
+
+Chapter 32 added a smart button to a form whose id it looked up. This chapter is the
+other half of the job: you start from a field you can see, and you work out where it
+lives with one hover and one search. Then you change it without touching a byte of
+Odoo's source.
+
+## Concepts
+
+### Three questions, answered by one hover and one search
+
+Every "change this field on that screen" ticket hides the same three questions, and you
+answer them in the same order every time:
+
+1. **What is the field really called, and on which model?** The screen says
+   "Expiration". The code says `validity_date`. Developer mode tells you, by hovering.
+2. **Which view puts it on this screen?** Search the source for the field's name inside
+   view files. The hit sits inside a `<record>`, and that record is the view.
+3. **Which module owns that view, and what do you inherit?** The folder the file lives in
+   is the module. The record tells you what to put in your own `inherit_id`.
+
+<Mermaid
+  label="Finding what to change: hover the field to get its technical name, search the view files for it, then read the record around the hit to get the module to depend on and the view to inherit"
+  chart={`flowchart LR
+    A["hover the label<br/>in developer mode"] -->|"validity_date<br/>on sale.order"| B["search the view files<br/>for the field name"]
+    B -->|"a line inside<br/>a record"| C["read the record"]
+    C --> D["its folder:<br/>your depends"]
+    C --> E["its inherit_id, or<br/>folder.record id:<br/>your inherit_id"]`}
+/>
+
+None of this needs a menu you have not met. It needs Odoo's source on your disk, which
+is the first thing the hands-on gets you.
+
+### A view has two names, and only one of them is an address
+
+Open any view file and each `<record>` carries two things that look like names:
+
+```xml
+<record id="view_order_form" model="ir.ui.view">
+    <field name="name">sale.order.form</field>
+```
+
+- **`<field name="name">`** is a label. People read it in Settings, nothing looks it up,
+  and it does not have to be unique. Three different views in Odoo 19 are called
+  `sale.order.form`.
+- **`id="view_order_form"`** becomes the record's <Term k="XML id (external id)">External ID</Term> when Odoo loads the file:
+  the module's folder name, a dot, and that id. This file lives in `sale`, so the view is
+  `sale.view_order_form`, and that string is unique in every database.
+
+`inherit_id ref="..."` only ever takes the second kind. So when you wonder where
+`sale.view_order_form` comes from, the answer is always the same: a folder called `sale`
+holds a file with `<record id="view_order_form">` in it.
+
+### Your copy of the source is for reading
+
+Odoo runs the code inside its Docker image. Your workspace mounts only `addons/` into the
+container, so a copy of the source next to it is invisible to the running server. Edit a
+file in the copy and nothing happens, which is exactly right: chapter 32's golden rule
+says you never change core, and here you could not even if you tried. Every change goes
+in a module of your own that inherits.
+
+### Changing an attribute without losing the one that was there
+
+Chapter 16's `position="attributes"` sets an attribute on the node it finds. For field
+rules, three attributes do almost all the work:
+
+| attribute | effect on the form |
+|---|---|
+| `required` | the form refuses to save while the field is empty |
+| `readonly` | the field shows its value but cannot be edited |
+| `invisible` | the field is not shown at all |
+
+Each takes `1` (always) or an expression over the record's fields, such as
+`state == 'sent'`, which the form re-evaluates as you edit.
+
+Setting an attribute **replaces** whatever was there. That matters when core already
+wrote a condition. Expiration is already read-only on cancelled and confirmed orders; set
+`readonly` to `state == 'sent'` and you have unlocked those two cases by accident. `add`
+with a `separator` keeps the old condition and joins yours to it:
+
+```xml
+<attribute name="readonly" add="state == 'sent'" separator="or"/>
+```
+
+### A rule on the view, or a rule on the field
+
+`required` in a view is enforced by the form in the browser, and only on that form. An
+import, a script, or another screen showing the same field never sees it. A rule on the
+field itself (chapter 14's constraints, or `required=True` in Python) holds everywhere.
+
+Neither is better. A rule that only makes sense for people using this screen belongs in
+the view, and that is the cheaper and more common request. A rule the data must obey,
+whoever writes it, belongs on the model.
+
+## Hands-on
+
+The sales manager has two requests for the quotation form in your `functional` database:
+
+- Every quotation must have an **Expiration** date, and nobody edits it once the
+  quotation has been sent to the customer.
+- The **<Term k="Incoterm">Incoterm</Term>** (the international rule for who pays the shipping and when the goods
+  change hands) is part of the deal, so it cannot change once the order is confirmed.
+
+You will meet both fields as a stranger would: by their labels.
+
+<Steps>
+
+<Step>
+### Put Odoo's source next to your addons
+
+From your workspace folder (the one with `docker-compose.yml`), copy the source out of
+the running container:
+
+```console
+$ docker compose cp odoo:/usr/lib/python3/dist-packages/odoo ./odoo-src
+```
+
+```text
+ librefleet-odoo-1 Copying librefleet-odoo-1:/usr/lib/python3/dist-packages/odoo to ./odoo-src
+ librefleet-odoo-1 Copied librefleet-odoo-1:/usr/lib/python3/dist-packages/odoo to ./odoo-src
+```
+
+The container name starts with your workspace folder's name, so yours may differ. It
+takes about fifteen seconds. Keep the copy out of git, and see what you got:
+
+```console
+$ echo "odoo-src/" >> .gitignore
+$ du -sh odoo-src
+1.4G	odoo-src
+$ ls odoo-src/addons | wc -l
+680
+```
+
+Most of the 1.4 GB is translations. The part you will read is `odoo-src/addons/`: one
+folder per module, 680 of them, and each folder name is the module's technical name.
+
+<Callout type="info" title="In the field">
+  On a client project the Odoo source is usually already in the repository, as a git
+  submodule, so this step does not exist there. Everything after it is the same.
+</Callout>
+</Step>
+
+<Step>
+### Ask the screen what the field is called
+
+<UiOrShell>
+<Tab>
+
+Sign in to `functional`, then turn on developer mode by adding `?debug=1` to the address,
+for example `http://localhost:8069/odoo?debug=1`. Open **Sales → Orders → Quotations** and
+open **S00019**, the quotation already in the Sent state.
+
+Hover the little **?** after the label **Expiration**. In developer mode its tooltip has a
+technical part under the usual help text:
+
+![The S00019 quotation in developer mode, with the tooltip over the Expiration label highlighted: Field validity_date, Model sale.order, Invisible state == 'sale', Readonly state in cancel or sale](/screens/ch33-expiration-tooltip.jpg)
+
+Three answers on one card. The field is `validity_date`, it lives on `sale.order`, and
+the form already hides it on confirmed orders and locks it on cancelled and confirmed
+ones. Remember those two conditions: you are about to add to them, not replace them.
+
+Now open the **Other Info** tab and hover the **?** after **Incoterm**, in the Delivery
+group: it is `incoterm`, on the same model.
+
+</Tab>
+<Tab>
+
+The labels are stored with the fields:
+
+```console
+$ docker compose exec db psql -U odoo -d functional -c "select name, field_description->>'en_US' as label from ir_model_fields where model = 'sale.order' and field_description->>'en_US' in ('Expiration', 'Incoterm');"
+```
+
+```text
+     name      |   label
+---------------+------------
+ validity_date | Expiration
+ incoterm      | Incoterm
+(2 rows)
+```
+
+This only works when the view does not rename the field. The tooltip always shows the
+real name, which is why it is the first tool to reach for.
+
+</Tab>
+</UiOrShell>
+</Step>
+
+<Step>
+### Search the source for the view
+
+Every view is a `<field name="...">` somewhere in an XML file, and Odoo names its view
+files after the model. So search for the field, only in files called after `sale.order`:
+
+```console
+$ grep -rn 'name="validity_date"' odoo-src --include='*sale_order_views*'
+```
+
+```text
+odoo-src/addons/sale/views/sale_order_views.xml:174:                <field name="validity_date" optional="hide"/>
+odoo-src/addons/sale/views/sale_order_views.xml:448:                        <field name="validity_date" invisible="state == 'sale'" readonly="state in ['cancel', 'sale']"/>
+```
+
+Two hits, one file. The folder after `addons/` is `sale`, so the module is `sale`. The
+second hit carries exactly the conditions the tooltip showed, a strong hint. To be sure,
+ask which `<record>` each line sits in, meaning the last one that starts above it:
+
+```console
+$ grep -n '<record' odoo-src/addons/sale/views/sale_order_views.xml | awk -F: '$1 < 174' | tail -1
+111:    <record id="sale_order_tree" model="ir.ui.view">
+$ grep -n '<record' odoo-src/addons/sale/views/sale_order_views.xml | awk -F: '$1 < 448' | tail -1
+252:    <record id="view_order_form" model="ir.ui.view">
+```
+
+Line 174 belongs to a list view. Line 448 belongs to `view_order_form`, the form. Look at
+its first lines:
+
+```console
+$ sed -n 252,254p odoo-src/addons/sale/views/sale_order_views.xml
+    <record id="view_order_form" model="ir.ui.view">
+        <field name="name">sale.order.form</field>
+        <field name="model">sale.order</field>
+```
+
+No `inherit_id`, so this is the original form, and its External ID is the folder plus the
+id: **`sale.view_order_form`**. That is what your view will inherit. The label two lines
+down is not, and here is why you could not use it if you tried:
+
+```console
+$ grep -rn '>sale.order.form</field>' odoo-src
+```
+
+```text
+odoo-src/addons/website_sale/views/sale_order_views.xml:154:        <field name="name">sale.order.form</field>
+odoo-src/addons/l10n_it_edi_doi/views/sale_order_views.xml:45:        <field name="name">sale.order.form</field>
+odoo-src/addons/sale/views/sale_order_views.xml:253:        <field name="name">sale.order.form</field>
+```
+
+Three views share the name. Only one has the id.
+
+<Callout type="info" title="The same search in your editor">
+  Open your workspace folder in VS Code and press Ctrl+Shift+F (Cmd+Shift+F on a Mac).
+  Type `name="validity_date"`, open the search details with the `...` button, and put
+  `*sale_order_views*` in "files to include". A click on a result opens the file at that
+  line, and scrolling up to the nearest `<record` does what the `awk` line did.
+</Callout>
+</Step>
+
+<Step>
+### Write the module and change one field
+
+The rule belongs to the sales team, not to LibreFleet, so it gets a small module of its
+own next to `librefleet`:
+
+<Files className="bg-(--tone-sky)">
+  <Folder name="addons/sale_order_form_rules" defaultOpen>
+    <File name="__init__.py" />
+    <File name="__manifest__.py" />
+    <Folder name="views" defaultOpen>
+      <File name="sale_order_views.xml" />
+    </Folder>
+  </Folder>
+</Files>
+
+`__init__.py` stays empty: the module has no Python. The manifest:
+
+```python title="addons/sale_order_form_rules/__manifest__.py"
+{
+    "name": "Sale Order Form Rules",
+    "summary": "Stricter fields on the quotation form",
+    "version": "19.0.1.0.0",
+    "category": "Sales",
+    "author": "Odoolings readers",
+    "website": "https://camptocamp.github.io/odoolings/",
+    "license": "AGPL-3",
+    "depends": ["sale"],
+    "data": ["views/sale_order_views.xml"],
+}
+```
+
+`depends` is the folder you found the view in. And the view, with `inherit_id` set to
+the External ID you worked out:
+
+```xml title="addons/sale_order_form_rules/views/sale_order_views.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_order_form_rules" model="ir.ui.view">
+        <field name="name">sale.order.form.rules</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <field name="validity_date" position="attributes">
+                <attribute name="required">1</attribute>
+                <attribute name="readonly" add="state == 'sent'" separator="or"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>
+```
+
+One locator, two changes. `required` had no value before, so setting it is safe.
+`readonly` had one, so you add to it instead.
+
+<UiOrShell>
+<Tab>
+
+Install it: **Apps → Update Apps List → Update**, then remove the **Apps** facet from
+the search bar, search `Sale Order Form Rules`, and click **Activate**.
+
+Back on the quotations, click **New**, pick any customer, clear the **Expiration** date
+and click the save icon. The form refuses: Expiration turns red, and a notification says
+**Missing required fields**:
+
+![A new quotation for Azure Interior with the Expiration label and its empty field in red, and the notification Missing required fields, both highlighted](/screens/ch33-expiration-required.jpg)
+
+Discard the new quotation (the cross next to the save icon). Open S00019 again: its
+Expiration is greyed out now. Hover its **?** once more and read the card: **Required**
+says `1`, and **Readonly** says `(state in ['cancel', 'sale']) or (state == 'sent')`.
+Core's condition survived, with yours joined to it.
+
+</Tab>
+<Tab>
+
+```console
+$ docker compose exec odoo odoo -c /etc/odoo/odoo.conf -d functional \
+    -i sale_order_form_rules --http-port=8070 --stop-after-init
+```
+
+```text
+INFO functional odoo.modules.loading: Loading module sale_order_form_rules (86/86)
+INFO functional odoo.modules.loading: Modules loaded.
+```
+
+Then refresh the browser and try the form as in the other tab.
+
+</Tab>
+</UiOrShell>
+</Step>
+
+<Step>
+### Find the field that is not in sale
+
+Now Incoterm. Same search:
+
+```console
+$ grep -rn 'name="incoterm"' odoo-src --include='*sale_order_views*'
+```
+
+```text
+odoo-src/addons/sale_stock/views/sale_order_views.xml:27:                <field name="incoterm" options="{'no_open': True, 'no_create': True}"/>
+```
+
+One hit, and not in `sale`. The folder is `sale_stock`, the bridge Odoo added by itself when
+chapter 21 installed Sales and Inventory together. Read the top of its record:
+
+```console
+$ sed -n 4,7p odoo-src/addons/sale_stock/views/sale_order_views.xml
+    <record id="view_order_form_inherit_sale_stock" model="ir.ui.view">
+        <field name="name">sale.order.form.sale.stock</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+```
+
+This record is an extension itself: `sale_stock` patches `sale.view_order_form` to add
+Incoterm, the same way you are about to. Odoo applies every extension to the form before
+anyone sees it, so your view can keep inheriting `sale.view_order_form` and still find
+Incoterm there. The rule for a hit like this: **inherit what they inherit, and depend on
+their folder.**
+
+Add the second locator to your view, under the first one:
+
+```xml title="addons/sale_order_form_rules/views/sale_order_views.xml"
+            <field name="incoterm" position="attributes">
+                <attribute name="readonly">state == 'sale'</attribute>
+            </field>
+```
+
+Incoterm had no `readonly` before, so a plain value is fine here. Bump the manifest's
+`version` to `19.0.1.1.0`, and leave `depends` as it is for now, which is what almost
+everyone does the first time.
+
+<UiOrShell>
+<Tab>
+
+Upgrade it: **Apps**, remove the **Apps** facet again, search `Sale Order Form Rules`,
+then open the **⋮** menu on its card and click **Upgrade**. It fails with an **Oops!**
+dialog. Click **See technical details** and scroll to the bottom of the traceback:
+
+![The Oops! dialog after upgrading Sale Order Form Rules, technical details open, with the ParseError on sale_order_views.xml and the line Element field name incoterm cannot be located in parent view highlighted](/screens/ch33-upgrade-error.jpg)
+
+</Tab>
+<Tab>
+
+```console
+$ docker compose exec odoo odoo -c /etc/odoo/odoo.conf -d functional \
+    -u sale_order_form_rules --http-port=8070 --stop-after-init
+```
+
+```text
+INFO functional odoo.modules.loading: Loading module sale_order_form_rules (79/86)
+ERROR functional odoo.registry: Failed to load registry
+CRITICAL functional odoo.service.server: Failed to initialize database `functional`.
+odoo.tools.convert.ParseError: while parsing /mnt/extra-addons/sale_order_form_rules/views/sale_order_views.xml:4
+Element '<field name="incoterm">' cannot be located in parent view
+```
+
+</Tab>
+</UiOrShell>
+
+Incoterm is right there on your screen, and Odoo says it does not exist. Both are true.
+During an upgrade Odoo loads modules in dependency order and builds each view from the
+modules loaded so far. Your manifest names only `sale`, so Odoo is free to load you
+before `sale_stock`, and it did: 79th of 86. At that moment nobody has added Incoterm to
+the form yet. The failed upgrade changed nothing, so your database is still fine.
+
+Fix the manifest, not the view:
+
+```python title="addons/sale_order_form_rules/__manifest__.py"
+    "depends": ["sale_stock"],
+```
+
+`sale_stock` depends on `sale` itself, so you do not list both. Upgrade again (same
+button, or the same command):
+
+```text
+INFO functional odoo.modules.loading: Loading module sale_order_form_rules (84/86)
+INFO functional odoo.modules.loading: Modules loaded.
+```
+
+84th now, after `sale_stock`. Open a confirmed order, **S00004** for example, and look
+at **Other Info**: Incoterm is greyed out, and hovering it shows **Readonly**
+`state == 'sale'`:
+
+![The confirmed order S00004 in developer mode, Other Info tab, with the Incoterm field and its tooltip showing Readonly state == 'sale' highlighted](/screens/ch33-incoterm-readonly.jpg)
+
+</Step>
+
+<Step>
+### Take it back
+
+One last thing worth seeing for yourself. Your view is a list of patches, so removing
+it should give core's form back exactly as it was. It also leaves `functional` the way
+later chapters expect it.
+
+<UiOrShell>
+<Tab>
+
+**Apps**, remove the **Apps** facet, search `Sale Order Form Rules`, then **⋮ →
+Uninstall…**, and click **Uninstall** in the dialog. Open S00019 again and hover the
+**?** after Expiration: **Required** is gone, and **Readonly** is back to
+`state in ['cancel', 'sale']`.
+
+</Tab>
+<Tab>
+
+```console
+$ docker compose exec odoo odoo module uninstall -c /etc/odoo/odoo.conf -d functional sale_order_form_rules
+```
+
+```text
+INFO ? odoo.addons.base.models.ir_module: User #1 triggered module uninstallation
+INFO ? odoo.modules.loading: 85 modules loaded in 0.02s, 0 queries (+0 extra)
+```
+
+85 modules, one fewer than before. Refresh the browser and hover Expiration on S00019 as
+in the other tab.
+
+</Tab>
+</UiOrShell>
+
+Your code is untouched in `addons/sale_order_form_rules`. Only the database forgot it,
+and one click on **Activate** brings both rules back.
+</Step>
+
+</Steps>
+
+## Verify
+
+```console
+$ python3 odoolings.py check ch33 --db functional
+```
+
+```text
+✔ sale_order_form_rules depends on sale_stock
+✔ its version was bumped for the Incoterm rule
+✔ it is uninstalled, and the quotation form is core's again
+
+ch33 complete! On to the next chapter 🔧
+```
+
+The first two checks read your manifest through Odoo's module list, so they pass only
+after the upgrade that taught Odoo about `sale_stock`. The third asks the server for
+the quotation form and finds core's conditions on both fields, untouched.
+
+## Gotchas
+
+- **Setting an attribute replaces it.** `<attribute name="readonly">state == 'sent'</attribute>`
+  on Expiration leaves exactly `state == 'sent'`, and cancelled orders become editable
+  again. When core already has a condition, use `add` and `separator`.
+- **The shorthand takes the first match, even a hidden one.** `date_order` appears twice
+  on the quotation form: a "Quotation Date" only developer mode shows, and the "Order
+  Date" of confirmed orders. `<field name="date_order" position="attributes">` changes
+  the first one, which nobody outside developer mode sees. When a search shows the same
+  field twice in one view, write an `xpath` that names the one you mean.
+- **Installed fine, failed at the next upgrade.** With `depends: ["sale"]`, installing
+  the module into a database that already has `sale_stock` works, because every
+  installed module loads before a new one. The next upgrade loads in dependency order
+  and fails, and so does any fresh database (a colleague's, the CI's), since it installs
+  only what you declared. Declare the module whose file you found.
+- **A view rule stops the form, nothing else.** With your module installed, code can
+  still create a quotation with no Expiration, and so can an import. If the data itself
+  must never lack it, the rule belongs on the field.
+- **The copy goes stale.** After `docker compose pull` brings a newer Odoo 19, refresh
+  it: `rm -rf odoo-src`, then the `docker compose cp` line again. A stale copy shows you
+  line numbers and conditions the server no longer has.
+
+## Quick check
+
+<Quiz
+  questions={[
+    {
+      q: "You hover Incoterm and get incoterm on sale.order. grep finds it only in sale_stock/views/sale_order_views.xml, inside a record whose inherit_id is sale.view_order_form. What goes in your module?",
+      options: [
+        'inherit sale.view_order_form and depend on sale_stock, the folder of the hit',
+        'inherit sale.view_order_form and depend on sale, where the form itself is defined',
+        'inherit the view named sale.order.form.sale.stock and depend on stock',
+      ],
+      answer: 0,
+      why: 'The folder of the hit is the module that adds the node, so it must load before you: that is what depends guarantees. Their inherit_id tells you which view the field ends up in, so you inherit the same one. A view name is a label you cannot reference, and stock alone does not add Incoterm to a sales form; the bridge does.',
+    },
+    {
+      q: "Expiration already has readonly=\"state in ['cancel', 'sale']\". You write <attribute name=\"readonly\">state == 'sent'</attribute>. What does the form do now?",
+      options: [
+        'locks it on sent, cancelled and confirmed orders, because Odoo merges the conditions',
+        'locks it on sent orders only, so cancelled ones are editable again',
+        'nothing: the upgrade fails because the attribute already has a value',
+      ],
+      answer: 1,
+      why: 'Setting an attribute replaces its value, quietly. Core\'s condition is gone and only yours is left. add="state == \'sent\'" with separator="or" keeps both, and the tooltip in developer mode shows you which one you got.',
+    },
+    {
+      q: 'Your module patches Incoterm but its manifest only depends on sale. You install it into a database that already has sale_stock, and it works. What happens next?',
+      options: [
+        'nothing, because a module that installed once keeps loading in that order',
+        'Odoo notices the missing dependency at upgrade and adds sale_stock for you',
+        'the next upgrade fails, and so does an install into a fresh database',
+      ],
+      answer: 2,
+      why: 'At install, every module already there loads before the new one, so Incoterm happens to exist. An upgrade loads in dependency order, and with only sale declared yours can come first. A fresh database installs only what you declared, so it never gets sale_stock at all.',
+    },
+    {
+      q: 'Three views in Odoo 19 are called sale.order.form. What does inherit_id ref="..." need to point at one of them?',
+      options: [
+        'the folder name, a dot, and the id on the view\'s record tag',
+        'the name, and Odoo picks the one with the lowest priority',
+        'the name, which Odoo makes unique per model when the module installs',
+      ],
+      answer: 0,
+      why: 'The name field is a label for people. The External ID is built from the module folder and the record id, it is unique in every database, and it is the only thing ref accepts.',
+    },
+    {
+      q: 'Expiration must never be empty, including on quotations created by an import. Where does the rule go?',
+      options: [
+        'in the form view, with required set to 1 on the field node',
+        'in the form view and in the list view, so imports see it too',
+        'on the field in the model, or as a constraint on the model',
+      ],
+      answer: 2,
+      why: 'required in a view is checked by the form in the browser and nowhere else; code and imports create records without ever opening a form. A rule the data must obey belongs on the model, where every write goes through it.',
+    },
+  ]}
+/>
+
+## Exercises
+
+The exercises build on your module: install it again first, and uninstall it when you
+are done.
+
+1. ⭐ The sales manager wants the **Customer Reference** filled on every quotation. Find
+   the field's real name with the tooltip, find its view with `grep`, and add the rule
+   to `sale_order_form_rules`. Bump the version and upgrade.
+2. ⭐⭐ Give the **Order Date** of confirmed orders a `help` text ("Set when the order
+   was confirmed"). Try the `<field name="date_order">` shorthand first and look at a
+   confirmed order with developer mode off: nothing. Then write an `xpath` that reaches
+   the second `date_order` (look at what is different about it in the source) and prove
+   the tooltip appears.
+3. ⭐⭐⭐ The real request behind Incoterm is "required when the customer is abroad". A
+   view expression can only use fields that are on the form, and the customer's country
+   is not one. Add what is missing to `sale.order` from your module (chapter 13's related
+   fields), put it on the form invisibly, and make Incoterm `required` only for customers
+   outside your company's country. Your module now has Python: register it.
+
+## Further reading
+
+- <Icon name="docs" /> [View records and inheritance reference (19.0)](https://www.odoo.com/documentation/19.0/developer/reference/user_interface/view_records.html):
+  the reference for `inherit_id`, locators and every `position`.
+- <Icon name="docs" /> [View architectures reference (19.0)](https://www.odoo.com/documentation/19.0/developer/reference/user_interface/view_architectures.html):
+  which attributes a field accepts in each view type, and how expressions are evaluated.
+- <Icon name="source" /> [`sale_stock`'s sale order views (19.0)](https://github.com/odoo/odoo/blob/19.0/addons/sale_stock/views/sale_order_views.xml):
+  the extension you depended on, read on GitHub.

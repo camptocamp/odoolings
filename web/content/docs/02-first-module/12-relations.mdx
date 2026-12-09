@@ -631,7 +631,7 @@ what makes `o2` the order to test the trap against.
 
 Append the technician rule to `security/librefleet_security.xml`, inside a
 `<data noupdate="1">` block. Rules are policy, not code, and `noupdate` keeps a later
-upgrade from overwriting what a client tuned in production. Chapter 34 returns to this.
+upgrade from overwriting what a client tuned in production. Chapter 35 returns to this.
 
 One reminder before the code, because this looks a lot like step 4's ACLs and is not the
 same layer. The ACL you just wrote answers "can technicians touch orders *at all*" (yes).
@@ -856,7 +856,7 @@ librefleet.service.order(1,)
   by Postgres itself.
 - **`noupdate="1"` cuts both ways.** Your record rules won't be clobbered by
   upgrades, but your *own* domain fixes won't apply either; during development,
-  uninstall/reinstall or edit the rule in the UI, and revisit this in chapter 34.
+  uninstall/reinstall or edit the rule in the UI, and revisit this in chapter 35.
 - **Commit before switching hats.** Shell experiments with `with_user` on
   uncommitted records can confuse you: the rule check happens against what the
   cursor sees, but a rollback after an AccessError also throws away your seed

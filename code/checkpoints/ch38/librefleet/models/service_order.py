@@ -6,7 +6,7 @@ class ServiceOrder(models.Model):
     _name = "librefleet.service.order"
     # ch23: the list form of _inherit. Keeps _name (so this is still OUR model,
     # not an extension of a mixin) while pulling in mail's two mixins.
-    # ch37 adds portal.mixin: access_token/access_url, for the customer portal's
+    # ch38 adds portal.mixin: access_token/access_url, for the customer portal's
     # share-link fallback when a portal user's own record rule is not enough.
     _inherit = ["mail.thread", "mail.activity.mixin", "portal.mixin"]
     _description = "Service Order"

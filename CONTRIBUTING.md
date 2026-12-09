@@ -47,8 +47,8 @@ has, or the screens will show apps they have not installed.
 | db | Holds | Used by |
 |---|---|---|
 | `tour` | `crm` + `sale_management` + demo | ch4 only (its point is the menu changing as two apps install) |
-| `tutorial` | LibreFleet, no business apps | the dev track: ch5-20, ch31-34 |
-| `functional` | sale/purchase/stock/mrp/crm/loyalty + demo | Parts 4-5: ch21-30 |
+| `tutorial` | LibreFleet, no business apps | the dev track: ch5-20, ch31-32, ch34-42, ch45, ch47, ch53-55 |
+| `functional` | sale/purchase/stock/mrp/crm/loyalty + demo | Parts 4-5 (ch21-30), then ch33, ch43, ch50-52, ch54 |
 
 ### The authoring workspace
 
@@ -58,7 +58,7 @@ authoring workspace. On a fresh clone, add `code/addons/librefleet/` to
 `cp -r code/checkpoints/ch<latest>/librefleet code/addons/`. Never commit it: the
 checkpoint in `code/checkpoints/chNN/` is the committed artifact. The Inventory track adds
 a second module from inv13 on, `librefleet_stock`, installed in `warehouse` beside
-chapter 53's `librefleet`: exclude and recreate `code/addons/librefleet_stock/` the same
+chapter 54's `librefleet`: exclude and recreate `code/addons/librefleet_stock/` the same
 way, from `code/checkpoints/inv<latest>/librefleet_stock`.
 
 ### The reader's workspace and the starter
@@ -83,8 +83,8 @@ respects these rules:
 - `odoolings.py`'s checks stay location-independent: pure XML-RPC against `--url`,
   never reading the reader's files. The one exception is `start`, which a reader runs
   from their workspace. There it may fetch checkpoint code into `addons/`, add chapter
-  44's configs, clone OCA repositories, edit `docker-compose.yml` and `odoo.conf` as
-  chapter 49 does, and restart Odoo. It shows its plan first and asks before it moves,
+  45's configs, clone OCA repositories, edit `docker-compose.yml` and `odoo.conf` as
+  chapter 50 does, and restart Odoo. It shows its plan first and asks before it moves,
   renames or edits anything that exists. Replaced code and databases are kept as
   backups.
 - Setup needs no shell: "Use this template", `git clone` and `docker compose up`.
@@ -103,9 +103,9 @@ respects these rules:
 
 `python3 odoolings.py start chNN`, run from the reader's workspace, sets up the state
 chapter NN begins with, so a reader can skip the chapters before it. First it puts the
-files in place: the LibreFleet checkpoint code, chapter 44's configs and the OCA
+files in place: the LibreFleet checkpoint code, chapter 45's configs and the OCA
 clones, restarting Odoo when it adds code. Then it builds each database the chapter uses
-(`tutorial`, `functional`, or both for ch53) by replaying every earlier chapter of it in
+(`tutorial`, `functional`, or both for ch54) by replaying every earlier chapter of it in
 order. For each chapter it installs what the chapter installed (`INSTALLS`, or the
 checkpoint code at chapter 8), redoes the chapter's hand-made work (its `seed_chNN`),
 then runs the chapter's own checks. An existing database is renamed to a backup unless

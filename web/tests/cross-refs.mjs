@@ -2,7 +2,7 @@
 //
 // Two things that rot silently and can be checked mechanically.
 //
-// 1. "chapter 47" must name a chapter that exists. The D13 renumber moved every
+// 1. "chapter 48" must name a chapter that exists. The D13 renumber moved every
 //    chapter number at once; the prose references were fixed by hand, which is
 //    exactly the kind of pass that misses one. (Part references, "Part 8", are NOT
 //    checkable this way: every number 0-9 is a real part, so a wrong one still
@@ -12,7 +12,7 @@
 //    component defaults it to the useless string "Diagram", so a missing one is
 //    invisible in review and only shows up to a screen reader.
 // 3. The book has to agree about how long it is. TOTAL_CHAPTERS drives the progress
-//    pill, and the widest chapter range in prose ("Parts 8-9 · ch 43-55") describes
+//    pill, and the widest chapter range in prose ("Parts 8-9 · ch 44-56") describes
 //    the same extent. Both went stale in the 2026-09-01 insertion and neither was
 //    caught: check 1 passes a range whose upper bound is merely *a* chapter, which
 //    "ch 43-50" still was after four chapters moved past it.
@@ -46,7 +46,7 @@ const stripCode = (src) =>
   src.replace(/```[\s\S]*?```/g, (m) => m.replace(/[^\n]/g, ' ')).replace(/`[^`\n]*`/g, ' ');
 
 const REF = /\bchapters?\s+(\d+)(?:\s*[–-]\s*(\d+))?/gi;
-// "ch 43-55" and "chapters 43-55": a range claiming to describe the book's extent.
+// "ch 44-56" and "chapters 44-56": a range claiming to describe the book's extent.
 const SPAN = /\bch(?:apters?)?\s*(\d+)\s*[–-]\s*(\d+)/gi;
 const LAST = Math.max(...CHAPTERS);
 const MERMAID = /<Mermaid\b([\s\S]*?)chart=/g;
@@ -58,8 +58,8 @@ const MERMAID = /<Mermaid\b([\s\S]*?)chart=/g;
 const UNLABELLED_BASELINE = new Set([
   '06-business-logic/31-the-three-inheritance-types.mdx',
   '06-business-logic/32-extending-core-apps.mdx',
-  '06-business-logic/33-mail-chatter.mdx',
-  '06-business-logic/34-data-files.mdx',
+  '06-business-logic/34-mail-chatter.mdx',
+  '06-business-logic/35-data-files.mdx',
 ]);
 
 const badRefs = [];

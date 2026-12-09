@@ -33,15 +33,15 @@ const TIERS: { icon: typeof Wrench; name: string; parts: string; blurb: string; 
     icon: BookOpenCheck,
     name: 'Professional',
     href: '/docs/04-odoo-business/21-the-business-spine',
-    parts: 'Parts 4–7 · ch 21–42',
+    parts: 'Parts 4–7 · ch 21–43',
     blurb: 'Extend core apps safely, write tests, build OWL UI, debug anything.',
     tone: 'sky',
   },
   {
     icon: GitPullRequest,
     name: 'Expert / Integrator',
-    href: '/docs/08-oca-way/43-oca-safari',
-    parts: 'Parts 8–9 · ch 43–55',
+    href: '/docs/08-oca-way/44-oca-safari',
+    parts: 'Parts 8–9 · ch 44–56',
     blurb: 'Work the OCA way: contributions, migrations, performance, deployments.',
     tone: 'violet',
   },
@@ -206,7 +206,7 @@ export default function HomePage() {
           One project, three tiers.
         </h2>
         <p className="mt-4 max-w-xl text-fd-muted-foreground">
-          55 chapters, one capstone project, and a checkpoint to diff against after every
+          56 chapters, one capstone project, and a checkpoint to diff against after every
           single one.
         </p>
         <CardGrid cols={3} className="mt-10">

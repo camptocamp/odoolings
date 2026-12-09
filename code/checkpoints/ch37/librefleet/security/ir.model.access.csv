@@ -15,5 +15,3 @@ access_librefleet_consumable_user,librefleet.consumable user,model_librefleet_co
 access_librefleet_consumable_manager,librefleet.consumable manager,model_librefleet_consumable,group_librefleet_manager,1,1,1,1
 access_librefleet_loaner_user,librefleet.loaner user,model_librefleet_loaner,group_librefleet_user,1,1,0,0
 access_librefleet_loaner_manager,librefleet.loaner manager,model_librefleet_loaner,group_librefleet_manager,1,1,1,1
-access_librefleet_service_order_portal,librefleet.service.order portal,model_librefleet_service_order,base.group_portal,1,0,0,0
-access_librefleet_service_order_line_portal,librefleet.service.order.line portal,model_librefleet_service_order_line,base.group_portal,1,0,0,0

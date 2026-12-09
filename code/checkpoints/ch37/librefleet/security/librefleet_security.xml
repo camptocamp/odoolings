@@ -43,23 +43,6 @@
             <field name="domain_force">[(1, '=', 1)]</field>
         </record>
 
-        <!-- ch37: the portal ACL above grants read on the model, this rule is
-             what actually keeps one customer from reading another's orders.
-             Without it every portal user could read every service order. -->
-        <record id="rule_service_order_portal" model="ir.rule">
-            <field name="name">Service orders: portal users see their own</field>
-            <field name="model_id" ref="model_librefleet_service_order"/>
-            <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
-            <field name="domain_force">[('customer_id', '=', user.partner_id.id)]</field>
-        </record>
-
-        <record id="rule_service_order_line_portal" model="ir.rule">
-            <field name="name">Service order lines: portal users see their own order's lines</field>
-            <field name="model_id" ref="model_librefleet_service_order_line"/>
-            <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
-            <field name="domain_force">[('order_id.customer_id', '=', user.partner_id.id)]</field>
-        </record>
-
     </data>
 
 </odoo>
