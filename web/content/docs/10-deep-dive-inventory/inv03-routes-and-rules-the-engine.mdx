@@ -756,6 +756,94 @@ why Reporting → Locations shows them, and why a quantity stuck at Input is eas
 </UiOrShell>
 </Step>
 
+<Step>
+### Read the code behind Supply Method
+
+The **Supply Method** of a rule changed the sentence at the bottom of its form, and it
+changed what the chain did. Both come from a few lines of code. Run these in your workspace,
+beside `docker-compose.yml`. The first line copies Odoo's source only if you do not have it
+yet:
+
+```console
+$ [ -d odoo-src ] || docker compose cp odoo:/usr/lib/python3/dist-packages/odoo ./odoo-src
+```
+
+The sentence is not typed anywhere. It is built by a method, from the rule's fields, so it
+can never disagree with the rule. These are the two sentences for the two supply methods
+that need another rule:
+
+```console
+$ grep -n -A1 "if self.procure_method == " odoo-src/addons/stock/models/stock_rule.py
+```
+
+```text
+173:            if self.procure_method == 'make_to_order' and self.location_src_id:
+174-                suffix += _("<br>A need is created in <b>%s</b> and a rule will be triggered to fulfill it.", source)
+175:            if self.procure_method == 'mts_else_mto' and self.location_src_id:
+176-                suffix += _("<br>If the products are not available in <b>%s</b>, a rule will be triggered to bring the missing quantity in this location.", source)
+```
+
+Now print the sentence of the MTO rule you made in this chapter, in a shell on your
+`warehouse` database, and find the last line in it:
+
+```console
+$ docker compose exec odoo odoo shell -c /etc/odoo/odoo.conf -d warehouse --no-http
+```
+
+```python
+>>> from odoo.tools import html2plaintext
+>>> rule = env["stock.rule"].with_context(active_test=False).search([("name", "like", "(MTO)"), ("warehouse_id.code", "=", "LFD")], limit=1)
+>>> rule.name, rule.procure_method
+('LFD: Stock → Customers (MTO)', 'make_to_order')
+>>> print(html2plaintext(rule.rule_message))
+When products are needed in *Customers*,
+*Pick* are created from *LFD/Stock* to fulfill the need.
+The products will be moved towards *LFD/Packing Zone*,
+as specified from *Pick* destination.
+A need is created in *LFD/Stock* and a rule will be triggered to fulfill it.
+```
+
+The last line is the first sentence from the code, with the location filled in. The method
+builds the first lines from the rule's other fields, and adds the line for the supply
+method.
+
+Now what the rule does. When a pull rule runs, it creates a move. `_run_pull` copies the
+supply method onto it, with one exception:
+
+```console
+$ grep -n -A2 "procure_method = rule.procure_method" odoo-src/addons/stock/models/stock_rule.py
+```
+
+```text
+303:            procure_method = rule.procure_method
+304-            if rule.procure_method == 'mts_else_mto':
+305-                procure_method = 'make_to_stock'
+```
+
+Take From Stock, if unavailable (`mts_else_mto`) makes a plain `make_to_stock` move, as if
+the rule were an ordinary one. The "else" is worked out when that move is confirmed, by
+`_prepare_procurement_qty`. It decides how much to ask the next rule for:
+
+```console
+$ sed -n '/def _prepare_procurement_qty/,/return quantities/p' odoo-src/addons/stock/models/stock_move.py | grep "quantities.append\|free_qty = \|quantity = max"
+```
+
+```text
+                quantities.append(move.product_uom_qty)
+                quantities.append(move.product_uom_qty)
+            free_qty = max(forecasted_qties_by_loc[move.location_id][move.product_id.id] - consumed_from_stock_dict[move.location_id, move.product_id.id], 0)
+            quantity = max(move.product_qty - free_qty, 0)
+            quantities.append(product_uom_qty)
+```
+
+A move that is not of this kind asks for its whole demand, `product_uom_qty`. A
+Take From Stock, if unavailable move asks for the demand minus the `free_qty` of its source
+location, never less than zero. `free_qty` is on hand minus reserved, so stock that another
+order already reserved does not count as available. That is the whole difference between the
+two supply methods that start a chain.
+
+</Step>
+
 </Steps>
 
 ## Verify
@@ -924,6 +1012,10 @@ $ docker compose exec db psql -U odoo -d warehouse \
    Then open **Inventory → Operations → Replenishment** and work out whether anything
    there would have warned you (the replenishment chapter of this deep dive comes back to
    this). Put the vendor back and finish the order.
+5. ⭐⭐ The shortfall is worked out from `free_qty`, not `qty_available`. Say in one
+   sentence what that means for stock another order has already reserved. Then read both
+   numbers for the brake pads in a shell, with `location` in the context, while one order
+   has some of them reserved.
 
 ## Further reading
 

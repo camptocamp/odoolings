@@ -607,6 +607,96 @@ account. The two `cogs` lines on the invoice do the accounting.
 </UiOrShell>
 </Step>
 
+<Step>
+### Read the code behind a move's value
+
+The chapter gave you a list of six sources for the value of a move, in a fixed order. It is
+a short method, and the surprise is who fills in each source. Run these in your workspace,
+beside `docker-compose.yml`. The first line copies Odoo's source only if you do not have it
+yet:
+
+```console
+$ [ -d odoo-src ] || docker compose cp odoo:/usr/lib/python3/dist-packages/odoo ./odoo-src
+```
+
+The method is `_get_value_data`. These are the calls it makes, in the order it makes them:
+
+```console
+$ sed -n '/    def _get_value_data/,/    def _get_valued_qty/p' odoo-src/addons/stock_account/models/stock_move.py | grep -E "_get_manual_value|_get_value_from_|add_extra_value"
+```
+
+```text
+        add_extra_value=True,
+            manual_data = self._get_manual_value(
+                add_extra_value = False
+            account_data = self._get_value_from_account_move(remaining_qty, at_date)
+            production_data = self._get_value_from_production(remaining_qty, at_date)
+            quotation_data = self._get_value_from_quotation(remaining_qty, at_date)
+            return_data = self._get_value_from_returns(remaining_qty, at_date)
+            std_price_data = self._get_value_from_std_price(remaining_qty, forced_std_price, at_date)
+        if add_extra_value:
+            extra_data = self._get_value_from_extra(valued_qty, at_date)
+```
+
+That is your table: manual value, bill, production, order line (`quotation`), return,
+the product's cost. Each call is asked for the quantity that is still **unvalued**
+(`remaining_qty`), values what it can, and the next one gets the rest. The cost of the
+product only ever sees what nothing above it could value. The last call, the extra value,
+is the landed cost. The `add_extra_value = False` line is why a manual value wins over
+landed costs, as the chapter says.
+
+Now the surprise. Here are three of those sources, as `stock_account` writes them:
+
+```console
+$ sed -n '/    def _get_value_from_account_move/,/    def _get_value_from_returns/p' odoo-src/addons/stock_account/models/stock_move.py | sed '$d'
+```
+
+```text
+    def _get_value_from_account_move(self, quantity, at_date=None):
+        return dict(VALUATION_DICT)
+
+    def _get_value_from_production(self, quantity, at_date=None):
+        return dict(VALUATION_DICT)
+
+    def _get_value_from_quotation(self, quantity, at_date=None):
+        return dict(VALUATION_DICT)
+```
+
+All three return nothing: a dictionary with a quantity of zero. In the module that owns
+valuation, the bill, the production and the order line are **empty on purpose**. Other
+modules fill them in. See which file writes each source:
+
+```console
+$ grep -rn "def _get_value_from_\|def _get_manual_value" odoo-src/addons/*/models/stock_move.py | sed 's#odoo-src/addons/##; s#/models/stock_move.py##; s#(self.*##'
+```
+
+```text
+mrp_account:11:    def _get_value_from_production
+mrp_subcontracting_purchase:14:    def _get_value_from_account_move
+purchase_mrp:28:    def _get_value_from_bill
+purchase_stock:157:    def _get_value_from_account_move
+purchase_stock:217:    def _get_value_from_bill
+purchase_stock:229:    def _get_value_from_quotation
+stock_account:454:    def _get_manual_value
+stock_account:472:    def _get_value_from_account_move
+stock_account:475:    def _get_value_from_production
+stock_account:478:    def _get_value_from_quotation
+stock_account:481:    def _get_value_from_returns
+stock_account:492:    def _get_value_from_std_price
+stock_account:511:    def _get_value_from_extra
+stock_landed_costs:14:    def _get_value_from_extra
+```
+
+Read the list by module. `stock_account` has the manual value, the return and the cost,
+and the empty versions of the rest. `purchase_stock` fills in the bill and the order line.
+`mrp_account` fills in the production cost. `stock_landed_costs` fills in the extra value.
+(`purchase_mrp` splits a bill over the components of a kit, and
+`mrp_subcontracting_purchase` re-values subcontracted products.) Each app adds its own source in its own file, and the order stays the same
+whichever apps you installed. It is the pattern the code chapters of this deep dive teach:
+override the one small method that answers a question, and leave the process alone.
+
+</Step>
+
 </Steps>
 
 ## Verify
@@ -729,6 +819,9 @@ cross the company's boundary.
    **Actions → Adjust Valuation** to set it to $90 with a description. What happens to the
    freight and to the average? Then set it back to $117, and explain why the landed cost
    no longer adds anything.
+5. ⭐⭐ In a shell on `warehouse`, print `_get_value_data()["description"]` for every done
+   receipt of the engine oil. Match each line to one of the six sources, and find the file
+   that writes its text with `grep -rn` in `odoo-src`.
 
 ## Further reading
 

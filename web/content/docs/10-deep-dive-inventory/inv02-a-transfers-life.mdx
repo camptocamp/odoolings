@@ -698,6 +698,97 @@ on the delivery slip. **Edit Properties** in the gear menu adds your own fields 
 transfer of this operation type, without a module.
 </Step>
 
+<Step>
+### Read the code behind the backorder question
+
+Validating a transfer opened **Create Backorder?** sometimes and not other times. The
+operation type's **Create Backorder** setting (Ask, Always, Never) decides, and a few
+lines of code carry it out. Run these in your workspace, beside `docker-compose.yml`. The
+first line copies Odoo's source only if you do not have it yet:
+
+```console
+$ [ -d odoo-src ] || docker compose cp odoo:/usr/lib/python3/dist-packages/odoo ./odoo-src
+```
+
+Start with the method that decides whether to ask:
+
+```console
+$ grep -n -A13 "def _check_backorder" odoo-src/addons/stock/models/stock_picking.py
+```
+
+```text
+1534:    def _check_backorder(self):
+1535-        prec = self.env["decimal.precision"].precision_get("Product Unit")
+1536-        backorder_pickings = self.browse()
+1537-        for picking in self:
+1538-            if picking.picking_type_id.create_backorder != 'ask':
+1539-                continue
+1540-            if any(
+1541-                    (move.product_uom_qty and not move.picked) or
+1542-                    float_compare(move._get_picked_quantity(), move.product_uom_qty, precision_digits=prec) < 0
+1543-                    for move in picking.move_ids
+1544-                    if move.state != 'cancel'
+1545-            ):
+1546-                backorder_pickings |= picking
+1547-        return backorder_pickings
+```
+
+It returns the transfers that need the question. Two tests decide. The first,
+`create_backorder != 'ask'`, skips every transfer whose operation type is **Always** or
+**Never**: those never open the window. The second looks at the quantities. A transfer
+needs a backorder when one of its moves, not cancelled, has demand but nothing picked, or
+has picked less than its demand.
+
+So where do Always and Never take effect? In `button_validate`, once the window is out of
+the way:
+
+```console
+$ grep -n -A9 "pickings_not_to_backorder = self.filtered" odoo-src/addons/stock/models/stock_picking.py
+```
+
+```text
+1420:        pickings_not_to_backorder = self.filtered(lambda p: p.picking_type_id.create_backorder == 'never')
+1421-        if self.env.context.get('picking_ids_not_to_backorder'):
+1422-            pickings_not_to_backorder |= self.browse(self.env.context['picking_ids_not_to_backorder']).filtered(
+1423-                lambda p: p.picking_type_id.create_backorder != 'always'
+1424-            )
+1425-        pickings_to_backorder = self - pickings_not_to_backorder
+1426-        if pickings_not_to_backorder:
+1427-            pickings_not_to_backorder.with_context(cancel_backorder=True)._action_done()
+1428-        if pickings_to_backorder:
+1429-            pickings_to_backorder.with_context(cancel_backorder=False)._action_done()
+```
+
+**Never** puts a transfer in `pickings_not_to_backorder`, so it is done with
+`cancel_backorder=True`: the missing quantity is dropped. Everything else is done with
+`cancel_backorder=False`, which creates the backorder. That covers an **Ask** transfer after
+you pressed **Create Backorder**, and an **Always** transfer, which is why Always makes a
+backorder without asking.
+
+One piece is left: how your answer in the window gets back into `button_validate`. Both
+buttons call it a second time, with context keys:
+
+```console
+$ grep -n "def process\|with_context" odoo-src/addons/stock/wizard/stock_backorder_confirmation.py
+```
+
+```text
+49:    def process(self):
+60:            pickings_to_validate = self.env['stock.picking'].browse(pickings_to_validate).with_context(skip_backorder=True)
+63:                pickings_to_validate = pickings_to_validate.with_context(picking_ids_not_to_backorder=pickings_not_to_do.ids)
+67:    def process_cancel_backorder(self):
+73:                .with_context(skip_backorder=True, picking_ids_not_to_backorder=self.pick_ids.ids)\
+```
+
+`skip_backorder=True` is read by `_pre_action_done_hook`. With it, the window is not built
+again, or Validate would open it forever. `picking_ids_not_to_backorder` lists the transfers
+that get no backorder: **No Backorder** sets it for all of them, and **Create Backorder**
+only for the ones you unticked when validating several transfers at once. A script that
+validates a transfer with `skip_backorder=True` gets the Create Backorder behaviour with no
+window.
+
+</Step>
+
 </Steps>
 
 ## Verify
@@ -855,6 +946,9 @@ tablet was promised twice and never left.
    bottles. Confirm it. Explain the state you get, then find the two different ways to
    get it to Done without changing the policy (one involves the receipt chapter you just
    did, the other a button on this form) and say what each does to the customer's order.
+5. ⭐⭐ The two wizard buttons set two context keys between them. Find where each key is
+   read. What would go wrong if **No Backorder** set only `picking_ids_not_to_backorder`
+   and not `skip_backorder`?
 
 ## Further reading
 

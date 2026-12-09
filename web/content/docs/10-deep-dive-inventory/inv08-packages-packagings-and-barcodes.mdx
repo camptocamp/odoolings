@@ -696,6 +696,94 @@ The pads have none, so their line is blank: a label can only print the barcodes 
 For the shell, **Commit** is the last line of the previous block.
 </Step>
 
+<Step>
+### Read the code behind Put in Pack
+
+**Put in Pack** did different things depending on what you had ticked: it packed some
+lines, or all of them, or two cartons into a pallet. One method sorts that out, and another
+makes the package. Run these in your workspace, beside `docker-compose.yml`. The first
+line copies Odoo's source only if you do not have it yet:
+
+```console
+$ [ -d odoo-src ] || docker compose cp odoo:/usr/lib/python3/dist-packages/odoo ./odoo-src
+```
+
+Which lines does the button pack? `_get_lines_and_packages_to_pack` answers:
+
+```console
+$ sed -n '/quantity_move_lines = self.filtered/,/return move_lines_to_pack/p' odoo-src/addons/stock/models/stock_move_line.py
+```
+
+```text
+        quantity_move_lines = self.filtered(lambda ml: ml.state not in ('done', 'cancel') and ml.product_uom_id.compare(ml.quantity, 0.0) > 0)
+        if picked_first:
+            picked_move_lines = quantity_move_lines.filtered(lambda ml: ml.picked)
+            if picked_move_lines:
+                # As long as at least a single move line is picked, we ignore the unpicked ones.
+                quantity_move_lines = picked_move_lines
+
+        move_lines_to_pack = quantity_move_lines.filtered(lambda ml: not ml.result_package_id)
+        packages_to_pack = (quantity_move_lines - move_lines_to_pack).result_package_id.outermost_package_id
+
+        return move_lines_to_pack, packages_to_pack
+```
+
+Start with the lines that are not done or cancelled and have a quantity. Then the comment
+gives the rule: as soon as one line is **picked**, which is the tick you made, all the
+unpicked lines are ignored. With no tick, every line counts. Lines without a package are
+packed (`move_lines_to_pack`). Lines that already have one are not packed again. Their
+package, the outermost one, goes into a new package instead (`packages_to_pack`). That is how
+two cartons became one pallet:
+
+```console
+$ grep -n "packages_to_pack.action_put_in_pack" odoo-src/addons/stock/models/stock_move_line.py
+```
+
+```text
+1152:                return packages_to_pack.action_put_in_pack(package_id=package_id, package_type_id=package_type_id, package_name=package_name)
+```
+
+The package itself is made by `_put_in_pack`:
+
+```console
+$ sed -n '/    def _put_in_pack(/,/        return package/p' odoo-src/addons/stock/models/stock_move_line.py
+```
+
+```text
+    def _put_in_pack(self, package_id=False, package_type_id=False, package_name=False):
+        if package_id:
+            package = self.env['stock.package'].browse(package_id)
+        elif package_type_id:
+            package = self.env['stock.package'].create({
+                'name': package_name,
+                'package_type_id': package_type_id,
+            })
+        else:
+            package_vals = {'name': package_name}
+            package_type = self.move_id.packaging_uom_id.package_type_id
+            if len(package_type) == 1:
+                package_vals['package_type_id'] = package_type.id
+            package = self.env['stock.package'].create(package_vals)
+        if len(self) == 1:
+            default_dest_location = self._get_default_dest_location()
+            self.location_dest_id = default_dest_location._get_putaway_strategy(
+                product=self.product_id,
+                quantity=self.quantity,
+                package=package
+            )
+        self.write({'result_package_id': package.id})
+        return package
+```
+
+It makes the package when you press the button, not before. If you chose a package type
+in the dialog, it uses that. If you chose nothing, it takes the package type of the move's
+packaging unit, but only when that names exactly one type. That is the shortcut from the
+chapter. Last, when a single line is packed, the putaway strategy is asked again with the
+new package, so a package type can send the line to a different location. Several lines in
+one package keep the destination they already had.
+
+</Step>
+
 </Steps>
 
 ## Verify
@@ -834,6 +922,10 @@ is at the customer.
    receive 6 bottles in a new carton on a new pallet, and validate the receipt and its
    Storage. Where is the carton, what is its container, and where is the pallet? Set the
    Pallet back to disposable.
+5. ⭐⭐ On a receipt with two lines, tick nothing and press **Put in Pack**. Say what goes
+   into the package, using `_get_lines_and_packages_to_pack`. Then, on a second receipt
+   with two lines, tick one line and press it, and say what changes. Finally find the line
+   that puts one package inside another.
 
 ## Further reading
 

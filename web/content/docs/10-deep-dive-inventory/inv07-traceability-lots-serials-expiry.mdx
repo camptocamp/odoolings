@@ -665,6 +665,124 @@ opposite; the manufacturing types do both. For the shell, **Commit** is the last
 the previous block.
 </Step>
 
+<Step>
+### Read the code behind lot numbers and dates
+
+Two things in this chapter looked like magic: **Generate Serials/Lots** numbered the lines
+for you, and the lot's four dates appeared from the product's day counts. Both are short.
+Run these in your workspace, beside `docker-compose.yml`. The first line copies Odoo's
+source only if you do not have it yet:
+
+```console
+$ [ -d odoo-src ] || docker compose cp odoo:/usr/lib/python3/dist-packages/odoo ./odoo-src
+```
+
+The generator is `generate_lot_names`:
+
+```console
+$ sed -n '/    def generate_lot_names/,/for i in range/p' odoo-src/addons/stock/models/stock_lot.py
+```
+
+```text
+    def generate_lot_names(self, first_lot, count):
+        """Generate `lot_names` from a string."""
+        # We look if the first lot contains at least one digit.
+        caught_initial_number = regex_findall(r"\d+", first_lot)
+        if not caught_initial_number:
+            return self.generate_lot_names(first_lot + "0", count)
+        # We base the series on the last number found in the base lot.
+        initial_number = caught_initial_number[-1]
+        padding = len(initial_number)
+        # We split the lot name to get the prefix and suffix.
+        splitted = regex_split(initial_number, first_lot)
+        # initial_number could appear several times, e.g. BAV023B00001S00001
+        prefix = initial_number.join(splitted[:-1])
+        suffix = splitted[-1]
+        initial_number = int(initial_number)
+
+        return [{
+            'lot_name': '%s%s%s' % (prefix, str(initial_number + i).zfill(padding), suffix),
+        } for i in range(0, count)]
+```
+
+It looks for every group of digits in the first number, takes the **last** group, and
+remembers how many digits it has (`padding`). The text before and after stays. Then it
+counts up from that number, keeping the padding. Try it in a shell on your `warehouse`
+database:
+
+```console
+$ docker compose exec odoo odoo shell -c /etc/odoo/odoo.conf -d warehouse --no-http
+```
+
+```python
+>>> Lot = env["stock.lot"]
+>>> [d["lot_name"] for d in Lot.generate_lot_names("LOT-2026-09", 3)]
+['LOT-2026-09', 'LOT-2026-10', 'LOT-2026-11']
+>>> [d["lot_name"] for d in Lot.generate_lot_names("TAB-0099", 3)]
+['TAB-0099', 'TAB-0100', 'TAB-0101']
+>>> [d["lot_name"] for d in Lot.generate_lot_names("TAB-A", 2)]
+['TAB-A0', 'TAB-A1']
+```
+
+Only the last number counts, so the year in `LOT-2026-09` stays. The zeros are kept, so
+`0099` goes to `0100`. A first number with no digit at all, such as `TAB-A`, gets a `0`
+added, and then it counts. Choose your first number with a digit in it.
+
+The four dates are computed in `product_expiry`:
+
+```console
+$ sed -n '/    def _compute_dates/,/lot.alert_date = lot._origin.alert_date/p' odoo-src/addons/product_expiry/models/production_lot.py
+```
+
+```text
+    def _compute_dates(self):
+        for lot in self:
+            if not lot.product_id.use_expiration_date:
+                lot.use_date = False
+                lot.removal_date = False
+                lot.alert_date = False
+            elif lot.expiration_date:
+                # when create
+                if lot.product_id != lot._origin.product_id or \
+                   (not lot.use_date and not lot.removal_date and not lot.alert_date) or \
+                   (lot.expiration_date and not lot._origin.expiration_date):
+                    product_tmpl = lot.product_id.product_tmpl_id
+                    lot.use_date = lot.expiration_date - datetime.timedelta(days=product_tmpl.use_time)
+                    lot.removal_date = lot.expiration_date - datetime.timedelta(days=product_tmpl.removal_time)
+                    lot.alert_date = lot.expiration_date - datetime.timedelta(days=product_tmpl.alert_time)
+                # when change
+                elif lot._origin.expiration_date:
+                    time_delta = lot.expiration_date - lot._origin.expiration_date
+                    lot.use_date = lot._origin.use_date and lot._origin.use_date + time_delta
+                    lot.removal_date = lot._origin.removal_date and lot._origin.removal_date + time_delta
+                    lot.alert_date = lot._origin.alert_date and lot._origin.alert_date + time_delta
+```
+
+The first branch, `# when create`, is the table from the concepts: the expiration date
+minus the product's day count, once for each of the other three dates. The second branch,
+`# when change`, is why changing the Expiration Date on a lot moves the others by the same
+amount: it adds the same time difference to each. A product that does not use expiration
+dates gets no dates at all.
+
+Last, First Expiry First Out. It is three lines:
+
+```console
+$ sed -n '/def _get_removal_strategy_order/,/return super/p' odoo-src/addons/product_expiry/models/stock_quant.py
+```
+
+```text
+    def _get_removal_strategy_order(self, removal_strategy):
+        if removal_strategy == 'fefo':
+            return 'removal_date, in_date, id'
+        return super()._get_removal_strategy_order(removal_strategy)
+```
+
+The order is `removal_date, in_date, id`. FEFO sorts by the **Removal Date**, not by the
+Expiration Date. When two lots have the same removal date, the one that arrived first goes
+first, and the id breaks the last tie. Any other strategy goes to `super()`.
+
+</Step>
+
 </Steps>
 
 ## Verify
@@ -795,6 +913,10 @@ own number.
 4. ⭐⭐⭐ Break-it lab. Try to validate a receipt of brake fluid without naming a lot, and
    read the error. Then switch the tablet back to **By Quantity** while three serials are
    on the shelf: what happens to the quants and to the lots? Switch it back to serials.
+5. ⭐⭐ FEFO sorts by `removal_date`. Two lots of two products expire on the same day. One
+   product has a Removal Time of 0 days, the other of 5 days. Which lot does FEFO take
+   first, and which line of `_compute_dates` explains it? Check it by reading the two
+   Removal Dates on the lot forms.
 
 ## Further reading
 
