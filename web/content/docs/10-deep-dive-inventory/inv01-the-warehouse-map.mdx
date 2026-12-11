@@ -30,9 +30,9 @@ demo data. Here we go slowly, in an empty database, so you can see every record 
 create and nothing you did not.
 
 <Callout type="info" title="Starting here?">
-  This chapter needs only chapter 5's environment: your copy of the starter running with
-  `docker compose up -d`. It builds its own database, so there is nothing to catch up on.
-  The box at the top of the page has the one download you need.
+  This chapter needs only Docker and Odoo running from the starter, so there is nothing to
+  catch up on. It builds its own database. The box at the top of the page has the three
+  commands that set that up, and the one download you need for the checker.
 </Callout>
 
 ## Concepts
@@ -175,9 +175,10 @@ that uses it, read ten lines. Chapter by chapter, the code stops being a black b
 
 ## Hands-on
 
-Everything happens in a new database called `warehouse`. Your `tutorial` and
-`functional` databases are not touched. The story is LibreFleet's parts depot: the
-workshop you built in the journey needs somewhere to keep brake pads and oil.
+Everything happens in a new database called `warehouse`, so any other database in your
+Odoo (the journey's `tutorial` and `functional`, if you have them) is not touched. The
+story is LibreFleet's parts depot: a repair workshop that needs somewhere to keep brake
+pads and oil. If you did the journey, it is the workshop you built there.
 
 <Steps>
 
