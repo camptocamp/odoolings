@@ -31,6 +31,11 @@
 //    serves the site, and a manifest's "website" is the first place a reader
 //    copies a URL from. Older chapters and their checkpoints still carry it.
 //
+// 8. "You only need chapter 5's environment" in the deep dives. A reader who starts
+//    at a track's first chapter has not done chapter 5, and "your copy of the
+//    starter" means nothing to them. The setup box at the top of every page must
+//    show the real commands (clone the starter, docker compose up -d) instead.
+//
 // Fragments (an insertion into a file whose wrapper is shown elsewhere in the
 // same chapter) are legitimate and are listed in FRAGMENT_ALLOWLIST below. Add
 // to it only when the surrounding prose makes clear the reader is editing an
@@ -204,6 +209,15 @@ const oldDomain = [
   ...invCheckpoints.map((f) => [f, readFileSync(f, 'utf8')]),
 ].filter(([, text]) => text.includes(OLD_DOMAIN)).map(([f]) => f);
 
+// 8. No bare backref to chapter 5 as the setup, and the setup box shows the commands.
+const backref = docs
+  .filter((d) => /chapter 5's environment/i.test(d.text.replace(/\s+/g, ' ')))
+  .map((d) => d.file);
+const BOX = 'components/jump-in.tsx';
+const boxText = existsSync(BOX) ? readFileSync(BOX, 'utf8') : '';
+const boxMissing = ['git clone https://github.com/ronitjadhav/odoolings-starter.git', 'docker compose up -d']
+  .filter((c) => !boxText.includes(c));
+
 let failed = false;
 
 if (unmadeDirs.length) {
@@ -261,9 +275,19 @@ if (oldDomain.length) {
   console.error('\n  The site is at https://camptocamp.github.io/odoolings/ now.');
 }
 
+if (backref.length || boxMissing.length) {
+  failed = true;
+  if (backref.length) {
+    console.error(`\n${backref.length} chapter(s) send the reader to "chapter 5's environment":\n`);
+    for (const f of backref) console.error(`  ${f}`);
+    console.error('\n  Say what is needed (Docker and the starter running) and point at the setup box.');
+  }
+  for (const c of boxMissing) console.error(`\n${BOX} no longer shows: ${c}`);
+}
+
 if (failed) process.exit(1);
 console.log(
   `snippets: ${created.size} data files all registered, every XML file snippet has a root, ` +
     `no tuple fields, every directory created before first use, every depends list matches ` +
-    `its checkpoint, every chapter that reads odoo-src copies it first, and the Inventory deep dive names the current site.`,
+    `its checkpoint, every chapter that reads odoo-src copies it first, the Inventory deep dive names the current site, and no chapter hides the setup behind chapter 5.`,
 );
