@@ -91,6 +91,70 @@ do two jobs:
   Packagings** (the default) reserves whatever is there; **Reserve Only Full Packagings**
   reserves only whole packs, so 25 bottles on hand cover 4 packs of 6, not 4 and a bit.
 
+### On Odoo 18 and earlier
+
+Many live projects still run Odoo 18 or older. There, a packaging is a different thing,
+and you meet it the first time you open such a database or read its code.
+
+In Odoo 18, a packaging is not a unit of measure. It is a record of its own, a **Product
+Packaging** (`product.packaging`), and it belongs to one product. Pack of 6 for brake
+fluid and Pack of 6 for oil are two records, each with its own quantity and barcode. In
+Odoo 19 they can be one unit, Pack of 6, that both products list.
+
+<Mermaid
+  label="In Odoo 19 a product lists a shared unit, Pack of 6, and a sales line or move points to that unit. In Odoo 18 a product owns its own Product Packaging record, and a sales line or move points to that record."
+  chart={`flowchart LR
+    subgraph V18["Odoo 18"]
+      P18["Product<br/>Brake Fluid"] -->|packaging_ids| PK["product.packaging<br/>Pack of 6, qty 6,<br/>its own barcode"]
+      M18["Sales line<br/>or stock move"] -->|product_packaging_id| PK
+    end
+    subgraph V19["Odoo 19"]
+      P19["Product<br/>Brake Fluid"] -->|uom_ids| U["Unit: Pack of 6<br/>shared by products"]
+      M19["Sales line<br/>or stock move"] -->|packaging_uom_id| U
+    end`}
+/>
+
+On 18, the **Product Packagings** setting switches them on. Each product form then gets a
+**Packaging** list on its **Inventory** tab, and **Inventory → Configuration → Product
+Packagings** lists them all. The same ideas sit in different places:
+
+| | Odoo 19 | Odoo 18 and earlier |
+|---|---|---|
+| What a packaging is | a unit of measure (`uom.uom`), shared by every product that lists it | a record (`product.packaging`) that belongs to one product |
+| How many units it holds | the unit's factor | `qty` on the packaging |
+| Barcode | one per product, on `product.uom` (Packaging Barcodes) | `barcode` on the packaging |
+| The box it travels in | `package_type_id` on the unit | `package_type_id` on the packaging |
+| Routes | on the package type; the unit shows them | `route_ids` on the packaging, from routes ticked **Applicable on Packaging** |
+| Only for sales, or only for purchases | no such switch | the `sales` and `purchase` checkboxes |
+| On sales lines and stock moves | `packaging_uom_id`, `packaging_uom_qty` | `product_packaging_id`, `product_packaging_qty` |
+| Reserve only full packs | the category's **Reserve Packagings** | the same field |
+
+Three things change in your daily work on an 18 project:
+
+- **Code.** `packaging_ids`, `product_packaging_id` and `product_packaging_qty` are 18
+  names. Code moved to 19 breaks on them first; the table in *Inventory on a Real
+  Project* lists this change with the others.
+- **Data.** Every packaging belongs to one product. A hundred products sold by the carton
+  means a hundred carton records, so an import or a migration handles packagings product
+  by product.
+- **Sales.** Choose a packaging on a sales line and type a quantity that is not a whole
+  number of packs: 18 warns you and suggests the next whole number of packs. It only warns.
+  The line keeps the quantity you typed.
+
+<Callout type="info" title="In the field">
+  OCA builds on 18's packaging records, and these modules are common on 18 projects. None
+  of them is on OCA's 19.0 branches yet (December 2026).
+
+  - `product_packaging_level` (product-attribute) gives each packaging a **level** that
+    all products share: primary (the retail pack), secondary (a box of packs), tertiary
+    (a pallet). "The carton of every product" becomes one search.
+  - `sell_only_by_packaging` (sale-workflow) refuses a sales line that does not fit the
+    product's packagings, and can round a typed quantity up to a whole packaging.
+  - `product_packaging_calculator` (product-attribute) splits a quantity into packagings,
+    largest first. With a pallet of 480, a carton of 24 and a pack of 6, 530 bottles are
+    1 pallet, 2 cartons and 2 loose bottles.
+</Callout>
+
 ### Barcodes and nomenclatures
 
 A barcode is just text. A **barcode nomenclature** decides what that text means. It is a
@@ -898,6 +962,16 @@ is at the customer.
       ],
       answer: 2,
       why: 'Pack does not have Set Package Type, so Put in Pack creates the package directly and takes the package type of the move\'s packaging, if it has one.',
+    },
+    {
+      q: 'You open an Odoo 18 database. Where is the Pack of 6 of one product, with its barcode?',
+      options: [
+        'On its own Product Packaging record, listed on that product',
+        'In Units & Packagings, as one unit that every product shares',
+        'On the Carton package type, in its Barcode field',
+      ],
+      answer: 0,
+      why: 'Before 19, a packaging is a product.packaging record that belongs to one product and carries its own quantity and barcode. Turning packagings into shared units of measure is what Odoo 19 changed.',
     },
   ]}
 />
