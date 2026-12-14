@@ -674,7 +674,12 @@ box travels) or reusable (emptied at the next step). Configuration → Package T
 **packaging**: a unit a product is sold or bought in, such as Pack of 6. In Odoo 19 a
 packaging is a unit of measure; it can name a package type and carry a barcode per product
 (Packaging Barcodes). On a stock move it rides beside the real quantity as Packaging and
-Packaging Quantity.
+Packaging Quantity. In Odoo 18 and earlier a packaging is a record of its own,
+`product.packaging`, that belongs to one product and carries its quantity and barcode.
+
+**packaging level**: an OCA idea for Odoo 18 (`product_packaging_level`): a level that
+packagings of every product share, such as primary (the retail pack), secondary (a box of
+packs) and tertiary (a pallet), so "the carton of every product" is one search.
 
 **payment provider (`payment.provider`)**: the record backing one checkout payment
 method (Stripe, PayPal, Wire Transfer, ...), disabled by default for every method
